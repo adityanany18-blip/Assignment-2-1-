@@ -1,0 +1,417 @@
+{% extends "base.html" %}
+
+{% block title %}Permissions Matrix & Role Hierarchy | VaultShare{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <!-- Header -->
+  <div class="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 mb-2">
+          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+          Secure-by-Design OOP Hierarchy
+        </div>
+        <h1 class="text-2xl font-bold text-white tracking-tight">Permissions Matrix & Architectural Model</h1>
+        <p class="text-sm text-slate-400 mt-1 max-w-2xl">
+          Polymorphic authorization enforced server-side via abstract base classes and interfaces.
+          No string-based role <code class="text-indigo-300 font-mono">if/else</code> conditionals.
+        </p>
+      </div>
+
+      <!-- Interfaces Pill Cloud -->
+      <div class="flex flex-wrap gap-2 text-xs font-mono">
+        <span class="px-2.5 py-1 rounded-md bg-emerald-950/60 text-emerald-300 border border-emerald-800/50">IReadable</span>
+        <span class="px-2.5 py-1 rounded-md bg-sky-950/60 text-sky-300 border border-sky-800/50">IWritable</span>
+        <span class="px-2.5 py-1 rounded-md bg-indigo-950/60 text-indigo-300 border border-indigo-800/50">IShareable</span>
+        <span class="px-2.5 py-1 rounded-md bg-purple-950/60 text-purple-300 border border-purple-800/50">IAdministrable</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OOP Class Inheritance Visualization -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- Viewer Card -->
+    <div class="bg-slate-900/90 border border-emerald-900/40 rounded-xl p-5 relative overflow-hidden shadow-lg">
+      <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl pointer-events-none"></div>
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-emerald-950 text-emerald-400 border border-emerald-800/50 font-mono">
+          Viewer(User)
+        </span>
+        <i data-lucide="eye" class="w-4 h-4 text-emerald-400"></i>
+      </div>
+      <h3 class="text-base font-bold text-white">Viewer Role</h3>
+      <div class="text-xs text-slate-400 mt-1">Implements <code class="text-emerald-300 font-mono">IReadable</code></div>
+      <ul class="mt-4 space-y-2 text-xs text-slate-300">
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0"></i>
+          <span>View metadata of accessible files</span>
+        </li>
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0"></i>
+          <span>Decrypt & download files shared with user</span>
+        </li>
+        <li class="flex items-center gap-2 text-slate-500">
+          <i data-lucide="x" class="w-3.5 h-3.5 text-rose-500 flex-shrink-0"></i>
+          <span>Cannot upload, modify, or delete</span>
+        </li>
+        <li class="flex items-center gap-2 text-slate-500">
+          <i data-lucide="x" class="w-3.5 h-3.5 text-rose-500 flex-shrink-0"></i>
+          <span>Cannot share files with other users</span>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Editor Card -->
+    <div class="bg-slate-900/90 border border-sky-900/40 rounded-xl p-5 relative overflow-hidden shadow-lg">
+      <div class="absolute top-0 right-0 w-24 h-24 bg-sky-500/5 rounded-full blur-xl pointer-events-none"></div>
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-sky-950 text-sky-400 border border-sky-800/50 font-mono">
+          Editor(Viewer)
+        </span>
+        <i data-lucide="file-edit" class="w-4 h-4 text-sky-400"></i>
+      </div>
+      <h3 class="text-base font-bold text-white">Editor Role</h3>
+      <div class="text-xs text-slate-400 mt-1">Adds <code class="text-sky-300 font-mono">IWritable, IShareable</code></div>
+      <ul class="mt-4 space-y-2 text-xs text-slate-300">
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-sky-400 flex-shrink-0"></i>
+          <span>All Viewer capabilities (IReadable)</span>
+        </li>
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-sky-400 flex-shrink-0"></i>
+          <span>Upload & encrypt new documents</span>
+        </li>
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-sky-400 flex-shrink-0"></i>
+          <span>Replace & delete <strong>own files only</strong></span>
+        </li>
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-sky-400 flex-shrink-0"></i>
+          <span>Share <strong>own files</strong> with granular ACL</span>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Admin Card -->
+    <div class="bg-slate-900/90 border border-purple-900/40 rounded-xl p-5 relative overflow-hidden shadow-lg">
+      <div class="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-full blur-xl pointer-events-none"></div>
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-purple-950 text-purple-400 border border-purple-800/50 font-mono">
+          Admin(Editor)
+        </span>
+        <i data-lucide="crown" class="w-4 h-4 text-purple-400"></i>
+      </div>
+      <h3 class="text-base font-bold text-white">Admin Role</h3>
+      <div class="text-xs text-slate-400 mt-1">Adds <code class="text-purple-300 font-mono">IAdministrable</code> + Universal Access</div>
+      <ul class="mt-4 space-y-2 text-xs text-slate-300">
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-purple-400 flex-shrink-0"></i>
+          <span>Universal read/write across all files</span>
+        </li>
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-purple-400 flex-shrink-0"></i>
+          <span>Manage users & deactivate accounts</span>
+        </li>
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-purple-400 flex-shrink-0"></i>
+          <span>Change and re-assign system roles</span>
+        </li>
+        <li class="flex items-center gap-2">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-purple-400 flex-shrink-0"></i>
+          <span>Inspect immutable security audit logs</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Interactive Live Role Simulator -->
+  <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl">
+    <div class="flex items-center gap-2 pb-4 border-b border-slate-800">
+      <i data-lucide="sliders" class="w-5 h-5 text-indigo-400"></i>
+      <h2 class="text-lg font-bold text-white">Interactive OOP Polymorphism Simulator</h2>
+    </div>
+    <p class="text-xs text-slate-400 mt-2">
+      Test how domain polymorphism evaluates arbitrary operations without role conditionals.
+      Select a role persona, choose an action, and evaluate in real-time:
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4">
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Select Role</label>
+        <select id="simRole" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200">
+          <option value="viewer">Viewer</option>
+          <option value="editor" selected>Editor</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Select Action</label>
+        <select id="simAction" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200">
+          <option value="view">view</option>
+          <option value="download">download</option>
+          <option value="upload">upload</option>
+          <option value="edit">edit</option>
+          <option value="delete">delete</option>
+          <option value="share">share</option>
+          <option value="manage_users">manage_users</option>
+          <option value="assign_roles">assign_roles</option>
+          <option value="view_audit_log">view_audit_log</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Target Resource</label>
+        <select id="simFile" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200">
+          <option value="own">File Owned by Self</option>
+          <option value="shared_view">File Shared (View Only)</option>
+          <option value="shared_edit">File Shared (Edit Permitted)</option>
+          <option value="unshared">Unshared File of Another User</option>
+          <option value="none">No File (Global Action)</option>
+        </select>
+      </div>
+
+      <div class="flex items-end">
+        <button
+          type="button"
+          onclick="runSimulation()"
+          class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+        >
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
+          Evaluate Permission
+        </button>
+      </div>
+    </div>
+
+    <!-- Simulator Result Banner -->
+    <div id="simResult" class="mt-4 p-4 rounded-xl bg-slate-950 border border-slate-800 hidden">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div id="simStatusIcon"></div>
+          <div>
+            <div id="simStatusText" class="font-bold text-sm"></div>
+            <div id="simDetailsText" class="text-xs text-slate-400 font-mono mt-0.5"></div>
+          </div>
+        </div>
+        <div id="simDispatchPath" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Permissions Matrix Table -->
+  <div class="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+    <div class="p-4 sm:px-6 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="table" class="w-4 h-4 text-indigo-400"></i>
+        <h2 class="text-base font-semibold text-white">Granular Capabilities Specification</h2>
+      </div>
+      <span class="text-xs text-slate-500 font-mono">12 Security Operations</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-950/60 text-xs font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+          <tr>
+            <th class="py-3.5 px-4 sm:px-6">Operation & Category</th>
+            <th class="py-3.5 px-4 text-center">Viewer</th>
+            <th class="py-3.5 px-4 text-center">Editor</th>
+            <th class="py-3.5 px-4 text-center">Admin</th>
+            <th class="py-3.5 px-4">Governing Interface</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/60">
+          {% for cap in matrix.capabilities %}
+          <tr class="hover:bg-slate-800/30 transition">
+            <td class="py-3.5 px-4 sm:px-6">
+              <div class="font-medium text-white flex items-center gap-2">
+                <span>{{ cap.label }}</span>
+                <span class="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">{{ cap.category }}</span>
+              </div>
+              <div class="text-xs text-slate-400 mt-0.5">{{ cap.description }}</div>
+            </td>
+
+            <!-- Viewer Column -->
+            <td class="py-3.5 px-4 text-center">
+              {% if cap.viewer_allowed %}
+              <div class="inline-flex flex-col items-center">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-700/60 mb-1">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </span>
+                <span class="text-[10px] text-slate-400">{{ cap.viewer }}</span>
+              </div>
+              {% else %}
+              <div class="inline-flex flex-col items-center">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-950/50 text-rose-400 border border-rose-800/40 mb-1">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </span>
+                <span class="text-[10px] text-rose-400/70">Denied</span>
+              </div>
+              {% endif %}
+            </td>
+
+            <!-- Editor Column -->
+            <td class="py-3.5 px-4 text-center">
+              {% if cap.editor_allowed %}
+              <div class="inline-flex flex-col items-center">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-sky-950/80 text-sky-400 border border-sky-700/60 mb-1">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </span>
+                <span class="text-[10px] text-slate-400">{{ cap.editor }}</span>
+              </div>
+              {% else %}
+              <div class="inline-flex flex-col items-center">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-950/50 text-rose-400 border border-rose-800/40 mb-1">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </span>
+                <span class="text-[10px] text-rose-400/70">{{ cap.editor }}</span>
+              </div>
+              {% endif %}
+            </td>
+
+            <!-- Admin Column -->
+            <td class="py-3.5 px-4 text-center">
+              {% if cap.admin_allowed %}
+              <div class="inline-flex flex-col items-center">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-purple-950/80 text-purple-400 border border-purple-700/60 mb-1">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </span>
+                <span class="text-[10px] text-slate-400">{{ cap.admin }}</span>
+              </div>
+              {% else %}
+              <div class="inline-flex flex-col items-center">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-950/50 text-rose-400 border border-rose-800/40 mb-1">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </span>
+                <span class="text-[10px] text-rose-400/70">Denied</span>
+              </div>
+              {% endif %}
+            </td>
+
+            <!-- Governing Interface -->
+            <td class="py-3.5 px-4 font-mono text-xs">
+              {% if cap.category == 'Read' %}
+              <span class="text-emerald-400">IReadable.can_{{ cap.id }}()</span>
+              {% elif cap.category == 'Write' %}
+              <span class="text-sky-400">IWritable.can_{{ cap.id.split('_')[0] }}()</span>
+              {% elif cap.category == 'Share' %}
+              <span class="text-indigo-400">IShareable.can_share()</span>
+              {% elif cap.category == 'Admin' %}
+              <span class="text-purple-400">IAdministrable.can_{{ cap.id }}()</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function runSimulation() {
+    const role = document.getElementById('simRole').value;
+    const action = document.getElementById('simAction').value;
+    const fileScope = document.getElementById('simFile').value;
+
+    let allowed = false;
+    let dispatch = "";
+    let reason = "";
+
+    if (role === 'admin') {
+      allowed = true;
+      dispatch = "Admin.has_permission('" + action + "') -> True (Universal Access)";
+      reason = "Admin inherits Editor and overrides all file operations while implementing IAdministrable.";
+    } else if (role === 'editor') {
+      if (action === 'manage_users' || action === 'assign_roles' || action === 'view_audit_log') {
+        allowed = false;
+        dispatch = "Editor.has_permission('" + action + "') -> False";
+        reason = "Editor does not implement IAdministrable interface.";
+      } else if (action === 'upload') {
+        allowed = true;
+        dispatch = "Editor.can_upload() -> True";
+        reason = "Editor implements IWritable.can_upload().";
+      } else if (action === 'view' || action === 'download') {
+        if (fileScope === 'unshared') {
+          allowed = false;
+          dispatch = "super().can_" + action + "(file) -> False";
+          reason = "File is not owned by Editor and has not been shared.";
+        } else {
+          allowed = true;
+          dispatch = "super().can_" + action + "(file) -> True";
+          reason = "Access granted via ownership or explicit share in Viewer base.";
+        }
+      } else if (action === 'edit') {
+        if (fileScope === 'own' || fileScope === 'shared_edit') {
+          allowed = true;
+          dispatch = "Editor.can_edit(file) -> True";
+          reason = fileScope === 'own' ? "Editor owns the file." : "File shared with 'edit' permission.";
+        } else {
+          allowed = false;
+          dispatch = "Editor.can_edit(file) -> False";
+          reason = "Editor cannot edit files without owner or edit permissions.";
+        }
+      } else if (action === 'delete') {
+        if (fileScope === 'own') {
+          allowed = true;
+          dispatch = "Editor.can_delete(file) -> True";
+          reason = "Editor owns the file.";
+        } else {
+          allowed = false;
+          dispatch = "Editor.can_delete(file) -> False";
+          reason = "Editor cannot delete other users' files, even if shared.";
+        }
+      } else if (action === 'share') {
+        if (fileScope === 'own') {
+          allowed = true;
+          dispatch = "Editor.can_share(file) -> True";
+          reason = "Editor owns the file.";
+        } else {
+          allowed = false;
+          dispatch = "Editor.can_share(file) -> False";
+          reason = "Editor can only share files they own.";
+        }
+      }
+    } else if (role === 'viewer') {
+      if (action === 'view' || action === 'download') {
+        if (fileScope === 'unshared') {
+          allowed = false;
+          dispatch = "Viewer.can_" + action + "(file) -> False";
+          reason = "Viewer has not been granted access to this unshared file.";
+        } else {
+          allowed = true;
+          dispatch = "Viewer.can_" + action + "(file) -> True";
+          reason = "Viewer implements IReadable.";
+        }
+      } else {
+        allowed = false;
+        dispatch = "Viewer.has_permission('" + action + "') -> False";
+        reason = "Viewer only implements IReadable. Lacks IWritable, IShareable, and IAdministrable.";
+      }
+    }
+
+    const res = document.getElementById('simResult');
+    res.classList.remove('hidden');
+
+    const icon = document.getElementById('simStatusIcon');
+    const statusText = document.getElementById('simStatusText');
+    const details = document.getElementById('simDetailsText');
+    const dispatchEl = document.getElementById('simDispatchPath');
+
+    if (allowed) {
+      icon.innerHTML = '<div class="w-8 h-8 rounded-full bg-emerald-950 border border-emerald-700 flex items-center justify-center text-emerald-400"><i data-lucide="check" class="w-4 h-4"></i></div>';
+      statusText.innerHTML = '<span class="text-emerald-400">ALLOWED</span>: Authorization Check Passed';
+    } else {
+      icon.innerHTML = '<div class="w-8 h-8 rounded-full bg-rose-950 border border-rose-700 flex items-center justify-center text-rose-400"><i data-lucide="shield-x" class="w-4 h-4"></i></div>';
+      statusText.innerHTML = '<span class="text-rose-400">DENIED</span>: Permission Denied by Role Interface';
+    }
+
+    details.innerText = reason;
+    dispatchEl.innerText = dispatch;
+    lucide.createIcons();
+  }
+</script>
+{% endblock %}

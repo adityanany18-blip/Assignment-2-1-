@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Awaiting Approval | VaultShare{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto my-12">
+  <div class="theme-surface border theme-border rounded-3xl p-8 sm:p-10 shadow-2xl text-center relative overflow-hidden card-hover-fx">
+    <!-- Ambient Glow -->
+    <div class="absolute -top-16 left-1/2 -translate-x-1/2 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Clock / Review Icon -->
+    <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-amber-950/60 border-2 border-amber-600/50 text-amber-400 mb-6 shadow-xl shadow-amber-950/40">
+      <i data-lucide="hourglass" class="w-10 h-10 animate-spin" style="animation-duration: 8s;"></i>
+    </div>
+
+    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-amber-950/80 text-amber-300 border border-amber-700/60 mb-3">
+      Status: PENDING ADMIN APPROVAL
+    </div>
+
+    <h1 class="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight">Security Review in Progress</h1>
+    <p class="text-sm theme-text-muted mt-2 max-w-md mx-auto leading-relaxed">
+      Your registration has been submitted. VaultShare enforces an admin-gated access model. An administrator must approve your identity and assign cryptographic permissions before vault entry.
+    </p>
+
+    <!-- Approval Status Tracker (Requirement) -->
+    <div class="mt-8 theme-surface-subtle border theme-border rounded-2xl p-6 text-left space-y-4">
+      <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 border-b theme-border pb-2.5 flex items-center justify-between">
+        <span>Identity Verification Lifecycle</span>
+        <span class="text-amber-400 font-mono text-[11px]">Under Review</span>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Step 1: Registered -->
+        <div class="flex items-start gap-3">
+          <div class="w-7 h-7 rounded-full bg-emerald-950 border border-emerald-600 flex items-center justify-center text-emerald-400 flex-shrink-0 mt-0.5">
+            <i data-lucide="check" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold theme-text">1. Registration Credentials Submitted</div>
+            <div class="text-[11px] theme-text-muted mt-0.5">Password entropy validated and hashed with 12-round Bcrypt.</div>
+          </div>
+        </div>
+
+        <!-- Step 2: Under Review -->
+        <div class="flex items-start gap-3">
+          <div class="w-7 h-7 rounded-full bg-amber-950 border border-amber-500 flex items-center justify-center text-amber-400 flex-shrink-0 mt-0.5 animate-pulse">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-amber-400">2. Administrator Review & Role Assignment</div>
+            <div class="text-[11px] theme-text-muted mt-0.5">Security admin assigns role (<code class="text-slate-300">Viewer</code>, <code class="text-slate-300">Editor</code>, or custom overrides) and grants cryptographic access.</div>
+          </div>
+        </div>
+
+        <!-- Step 3: Vault Access -->
+        <div class="flex items-start gap-3 opacity-60">
+          <div class="w-7 h-7 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-500 flex-shrink-0 mt-0.5">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold theme-text">3. Encryption Keys & Vault Activation</div>
+            <div class="text-[11px] theme-text-muted mt-0.5">Full access to AES-256 encrypted file repositories upon approval.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+      <a
+        href="/login"
+        class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold theme-surface-subtle hover:bg-slate-800 theme-text border theme-border transition flex items-center justify-center gap-2"
+      >
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        Check Status / Sign In
+      </a>
+      <a
+        href="/permissions-matrix"
+        class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2"
+      >
+        <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+        Explore Permissions Matrix
+      </a>
+    </div>
+
+    <div class="mt-6 text-[11px] text-slate-500">
+      Need expedited access? Contact your organization's VaultShare administrator at <span class="font-mono text-slate-400">admin@vaultshare.io</span>.
+    </div>
+  </div>
+</div>
+{% endblock %}

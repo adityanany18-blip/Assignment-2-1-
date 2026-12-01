@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# Vault storage (store no user ciphertext in git)
+storage/encrypted_vault/*.vault
+!storage/encrypted_vault/.gitkeep
+vaultshare.db
+vaultshare.db-journal
+
+# Environment Secrets
+.env
+
+# Pytest / Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Additional security
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.log
+*.db
+secrets/
+.chrome_profile/

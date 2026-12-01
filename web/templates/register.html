@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Create Secure Account | VaultShare{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto my-6">
+  <div class="text-center mb-6">
+    <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 mb-3 shadow-lg shadow-indigo-500/10">
+      <i data-lucide="user-plus" class="w-6 h-6"></i>
+    </div>
+    <h1 class="text-2xl font-bold text-white tracking-tight">Create VaultShare Identity</h1>
+    <p class="text-sm text-slate-400 mt-1">Enforced password entropy & cryptographic access control</p>
+  </div>
+
+  <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-sm">
+    {% if error %}
+    <div class="mb-5 p-3 rounded-lg bg-rose-950/70 border border-rose-800/80 text-rose-300 text-xs flex items-center gap-2">
+      <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+      <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/register" class="space-y-4" id="regForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+            <i data-lucide="at-sign" class="w-4 h-4"></i>
+          </span>
+          <input
+            type="text"
+            name="username"
+            required
+            placeholder="johndoe"
+            pattern="^[a-zA-Z0-9_.-]+$"
+            class="w-full bg-slate-950/80 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+          >
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Work Email</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+          </span>
+          <input
+            type="email"
+            name="email"
+            required
+            placeholder="john@vaultshare.io"
+            class="w-full bg-slate-950/80 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+          >
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Initial Role Selection</label>
+        <select
+          name="role_name"
+          class="w-full bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+        >
+          <option value="viewer" selected>Viewer (Read-only, download files shared with you)</option>
+          <option value="editor">Editor (Upload files, share own files, edit own files)</option>
+        </select>
+        <p class="text-[11px] text-slate-500 mt-1">Admin accounts must be assigned by existing administrators.</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+            <i data-lucide="key" class="w-4 h-4"></i>
+          </span>
+          <input
+            type="password"
+            id="regPassword"
+            name="password"
+            required
+            placeholder="At least 8 chars, 1 upper, 1 lower, 1 digit, 1 special"
+            class="w-full bg-slate-950/80 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+            oninput="checkStrength(this.value)"
+          >
+        </div>
+
+        <!-- Live Password Strength Meter -->
+        <div class="mt-2.5 space-y-1.5">
+          <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden flex">
+            <div id="meter1" class="h-full w-1/5 bg-transparent transition-colors"></div>
+            <div id="meter2" class="h-full w-1/5 bg-transparent transition-colors"></div>
+            <div id="meter3" class="h-full w-1/5 bg-transparent transition-colors"></div>
+            <div id="meter4" class="h-full w-1/5 bg-transparent transition-colors"></div>
+            <div id="meter5" class="h-full w-1/5 bg-transparent transition-colors"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-500" id="reqList">
+            <div id="reqLen" class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span> 8+ Characters</div>
+            <div id="reqUpper" class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span> 1 Uppercase (A-Z)</div>
+            <div id="reqLower" class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span> 1 Lowercase (a-z)</div>
+            <div id="reqNum" class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span> 1 Number (0-9)</div>
+            <div id="reqSpec" class="col-span-2 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span> 1 Special Char (!@#$%...)</div>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        id="submitBtn"
+        class="w-full mt-4 bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 px-4 rounded-lg shadow-lg shadow-indigo-600/20 text-sm flex items-center justify-center gap-2 transition"
+      >
+        <i data-lucide="shield-check" class="w-4 h-4"></i>
+        Create Account & Generate Keys
+      </button>
+    </form>
+
+    <div class="mt-5 text-center text-xs text-slate-400">
+      Already have an account?
+      <a href="/login" class="text-indigo-400 hover:text-indigo-300 font-medium ml-1">Sign in here</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function checkStrength(pw) {
+    const hasLen = pw.length >= 8;
+    const hasUpper = /[A-Z]/.test(pw);
+    const hasLower = /[a-z]/.test(pw);
+    const hasNum = /\d/.test(pw);
+    const hasSpec = /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?/~`]/.test(pw);
+
+    const updateReq = (id, valid) => {
+      const el = document.getElementById(id);
+      if (valid) {
+        el.className = "flex items-center gap-1 text-emerald-400 font-medium";
+        el.querySelector('span').className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+      } else {
+        el.className = "flex items-center gap-1 text-slate-500";
+        el.querySelector('span').className = "w-1.5 h-1.5 rounded-full bg-slate-600";
+      }
+    };
+
+    updateReq('reqLen', hasLen);
+    updateReq('reqUpper', hasUpper);
+    updateReq('reqLower', hasLower);
+    updateReq('reqNum', hasNum);
+    updateReq('reqSpec', hasSpec);
+
+    const score = [hasLen, hasUpper, hasLower, hasNum, hasSpec].filter(Boolean).length;
+    const colors = ['bg-rose-500', 'bg-rose-500', 'bg-amber-500', 'bg-amber-400', 'bg-emerald-500'];
+    const activeColor = score >= 5 ? 'bg-emerald-500' : (score >= 3 ? 'bg-amber-500' : 'bg-rose-500');
+
+    for (let i = 1; i <= 5; i++) {
+      const bar = document.getElementById('meter' + i);
+      if (i <= score) {
+        bar.className = 'h-full w-1/5 ' + activeColor + ' transition-colors';
+      } else {
+        bar.className = 'h-full w-1/5 bg-slate-800 transition-colors';
+      }
+    }
+  }
+</script>
+{% endblock %}

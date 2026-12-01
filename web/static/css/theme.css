@@ -1,0 +1,255 @@
+/**
+ * VaultShare Unified Visual Theme Configuration
+ * Edit colors and tokens in this single file to re-skin the entire application.
+ */
+
+:root {
+  /* Default Dark Palette (Deep Navy) */
+  --bg-color: #0B1220;
+  --card-surface: #111A2E;
+  --card-surface-hover: #16223C;
+  --card-surface-subtle: #0E1626;
+
+  /* Primary Accent: Teal */
+  --primary-teal: #14B8A6;
+  --primary-teal-hover: #0D9488;
+  --primary-teal-subtle: rgba(20, 184, 166, 0.14);
+  --primary-teal-border: rgba(20, 184, 166, 0.4);
+
+  /* Secondary Accent: Violet */
+  --secondary-violet: #8B5CF6;
+  --secondary-violet-hover: #7C3AED;
+  --secondary-violet-subtle: rgba(139, 92, 246, 0.14);
+  --secondary-violet-border: rgba(139, 92, 246, 0.4);
+
+  /* Status Tokens */
+  --success-green: #22C55E;
+  --success-subtle: rgba(34, 197, 94, 0.14);
+  --warning-amber: #F59E0B;
+  --warning-subtle: rgba(245, 158, 11, 0.14);
+  --danger-red: #EF4444;
+  --danger-subtle: rgba(239, 68, 68, 0.14);
+
+  /* Typography & Structure */
+  --text-main: #E5E7EB;
+  --text-muted: #94A3B8;
+  --border-color: #1E293B;
+  --border-light: #28354E;
+
+  /* Role-colored Badges */
+  --badge-admin: #8B5CF6;       /* Violet */
+  --badge-editor: #14B8A6;      /* Teal */
+  --badge-viewer: #64748B;      /* Blue-Grey */
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+  --shadow-glow-teal: 0 0 20px rgba(20, 184, 166, 0.25);
+  --shadow-glow-violet: 0 0 20px rgba(139, 92, 246, 0.25);
+}
+
+/* Light Mode Overrides */
+html[data-theme="light"] {
+  --bg-color: #F8FAFC;
+  --card-surface: #FFFFFF;
+  --card-surface-hover: #F1F5F9;
+  --card-surface-subtle: #F8FAFC;
+
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --border-color: #E2E8F0;
+  --border-light: #CBD5E1;
+
+  --primary-teal: #0D9488;
+  --secondary-violet: #7C3AED;
+  --badge-viewer: #475569;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.06);
+}
+
+/* Base Body Application */
+body {
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Theme Utilities */
+.theme-bg { background-color: var(--bg-color); }
+.theme-surface { background-color: var(--card-surface); }
+.theme-surface-subtle { background-color: var(--card-surface-subtle); }
+.theme-border { border-color: var(--border-color); }
+.theme-text { color: var(--text-main); }
+.theme-text-muted { color: var(--text-muted); }
+
+/* Accent Utility Classes */
+.accent-teal { color: var(--primary-teal); }
+.accent-violet { color: var(--secondary-violet); }
+.bg-teal-subtle { background-color: var(--primary-teal-subtle); }
+.bg-violet-subtle { background-color: var(--secondary-violet-subtle); }
+
+/* Role Badges */
+.badge-role-admin {
+  background-color: rgba(139, 92, 246, 0.15);
+  color: var(--badge-admin);
+  border: 1px solid rgba(139, 92, 246, 0.4);
+}
+
+.badge-role-editor {
+  background-color: rgba(20, 184, 166, 0.15);
+  color: var(--badge-editor);
+  border: 1px solid rgba(20, 184, 166, 0.4);
+}
+
+.badge-role-viewer {
+  background-color: rgba(100, 116, 139, 0.15);
+  color: var(--badge-viewer);
+  border: 1px solid rgba(100, 116, 139, 0.4);
+}
+
+/* Smooth Interactive Transitions */
+.card-hover-fx {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s ease;
+}
+
+.card-hover-fx:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-light);
+  box-shadow: var(--shadow-md);
+}
+
+/* Keyframe animations for crypto pipelines */
+@keyframes pulseGlowTeal {
+  0%, 100% { box-shadow: 0 0 10px rgba(20, 184, 166, 0.2); }
+  50% { box-shadow: 0 0 22px rgba(20, 184, 166, 0.45); }
+}
+
+@keyframes pulseGlowViolet {
+  0%, 100% { box-shadow: 0 0 10px rgba(139, 92, 246, 0.2); }
+  50% { box-shadow: 0 0 22px rgba(139, 92, 246, 0.45); }
+}
+
+.glow-teal-active { animation: pulseGlowTeal 2.2s infinite ease-in-out; }
+.glow-violet-active { animation: pulseGlowViolet 2.2s infinite ease-in-out; }
+
+
+/* ==========================================================================
+   Action Buttons Color Effects & Side-by-Side Decryption Styling
+   ========================================================================== */
+
+/* 1. Decrypt & View (Cyan / Teal Effect) */
+.btn-action-view {
+  background-color: rgba(20, 184, 166, 0.12);
+  color: #2DD4BF;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-action-view:hover {
+  background-color: #14B8A6;
+  color: #FFFFFF;
+  border-color: #14B8A6;
+  box-shadow: 0 0 16px rgba(20, 184, 166, 0.45);
+  transform: translateY(-1px) scale(1.02);
+}
+
+/* 2. Decrypt & Download (Emerald Green Effect) */
+.btn-action-download {
+  background-color: rgba(34, 197, 94, 0.12);
+  color: #4ADE80;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-action-download:hover {
+  background-color: #22C55E;
+  color: #FFFFFF;
+  border-color: #22C55E;
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.45);
+  transform: translateY(-1px) scale(1.02);
+}
+
+/* 3. Deploy Public Link (Violet / Purple Effect) */
+.btn-action-public {
+  background-color: rgba(139, 92, 246, 0.12);
+  color: #A78BFA;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-action-public:hover {
+  background-color: #8B5CF6;
+  color: #FFFFFF;
+  border-color: #8B5CF6;
+  box-shadow: 0 0 16px rgba(139, 92, 246, 0.45);
+  transform: translateY(-1px) scale(1.02);
+}
+
+/* 4. Share File (Sky Blue Effect) */
+.btn-action-share {
+  background-color: rgba(56, 189, 248, 0.12);
+  color: #38BDF8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-action-share:hover {
+  background-color: #0284C7;
+  color: #FFFFFF;
+  border-color: #0284C7;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+  transform: translateY(-1px) scale(1.02);
+}
+
+/* 5. Replace / Edit Content (Amber Effect) */
+.btn-action-edit {
+  background-color: rgba(245, 158, 11, 0.12);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-action-edit:hover {
+  background-color: #D97706;
+  color: #FFFFFF;
+  border-color: #D97706;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.4);
+  transform: translateY(-1px) scale(1.02);
+}
+
+/* 6. Delete File (Rose / Red Effect) */
+.btn-action-delete {
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #F87171;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-action-delete:hover {
+  background-color: #DC2626;
+  color: #FFFFFF;
+  border-color: #DC2626;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+  transform: translateY(-1px) scale(1.02);
+}
+
+/* Public Active Glowing Badge */
+.badge-public-active {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(34, 197, 94, 0.2));
+  color: #A78BFA;
+  border: 1px solid rgba(139, 92, 246, 0.5);
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.25);
+}
+
+/* Side-by-Side Code Viewer Scrollbar */
+.side-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.side-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+}
+.side-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 4px;
+}
+.side-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}

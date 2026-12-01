@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In | VaultShare{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto my-10">
+  <!-- Brand Header -->
+  <div class="text-center mb-8">
+    <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-teal-500/20 border border-teal-500/40 accent-teal mb-3 shadow-lg shadow-teal-500/10">
+      <i data-lucide="lock" class="w-6 h-6"></i>
+    </div>
+    <h1 class="text-2xl font-bold theme-text tracking-tight">Access Secure Vault</h1>
+    <p class="text-sm theme-text-muted mt-1">Multi-tier role based authentication & encrypted access</p>
+  </div>
+
+  <!-- Login Card -->
+  <div class="theme-surface border theme-border rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-sm card-hover-fx">
+    {% if error %}
+    <div class="mb-5 p-3 rounded-lg bg-rose-950/70 border border-rose-800/80 text-rose-300 text-xs flex items-center gap-2">
+      <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+      <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/login" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div>
+        <label class="block text-xs font-medium theme-text mb-1.5">Username or Email</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+            <i data-lucide="user" class="w-4 h-4"></i>
+          </span>
+          <input
+            type="text"
+            id="username_input"
+            name="username"
+            required
+            autocomplete="username"
+            placeholder="admin@vaultshare.io"
+            class="w-full bg-slate-950/80 border theme-border rounded-lg pl-9 pr-3 py-2 text-sm theme-text placeholder-slate-600 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition"
+          >
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="block text-xs font-medium theme-text">Master Password</label>
+        </div>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+          </span>
+          <input
+            type="password"
+            id="password_input"
+            name="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••••••"
+            class="w-full bg-slate-950/80 border theme-border rounded-lg pl-9 pr-3 py-2 text-sm theme-text placeholder-slate-600 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition"
+          >
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="w-full bg-teal-600 hover:bg-teal-500 text-white font-medium py-2.5 px-4 rounded-lg shadow-lg shadow-teal-600/20 text-sm flex items-center justify-center gap-2 transition duration-150 ease-in-out cursor-pointer"
+      >
+        <i data-lucide="shield" class="w-4 h-4"></i>
+        Authenticate & Unlock Vault
+      </button>
+    </form>
+
+    <!-- Demo Role Fast-Fill Selector (Now with 4 roles including Pending) -->
+    <div class="mt-6 pt-6 border-t theme-border">
+      <div class="text-[11px] font-semibold uppercase tracking-wider theme-text-muted mb-2.5 flex items-center justify-between">
+        <span>Instant Demo Profiles</span>
+        <span class="accent-teal font-mono text-[10px]">Click to pre-fill</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button
+          type="button"
+          onclick="fillDemo('admin@vaultshare.io', 'Admin!12345')"
+          class="bg-violet-subtle hover:bg-purple-900/50 border border-purple-800/40 text-purple-300 rounded-lg p-2 text-center text-xs transition group cursor-pointer"
+        >
+          <div class="font-bold flex items-center justify-center gap-1 group-hover:text-purple-200">
+            <i data-lucide="crown" class="w-3.5 h-3.5 text-purple-400"></i> Admin
+          </div>
+          <div class="text-[10px] theme-text-muted mt-0.5">Full System</div>
+        </button>
+
+        <button
+          type="button"
+          onclick="fillDemo('editor@vaultshare.io', 'Editor!12345')"
+          class="bg-teal-subtle hover:bg-teal-900/50 border border-teal-800/40 text-teal-300 rounded-lg p-2 text-center text-xs transition group cursor-pointer"
+        >
+          <div class="font-bold flex items-center justify-center gap-1 group-hover:text-teal-200">
+            <i data-lucide="file-edit" class="w-3.5 h-3.5 accent-teal"></i> Editor
+          </div>
+          <div class="text-[10px] theme-text-muted mt-0.5">Upload & Share</div>
+        </button>
+
+        <button
+          type="button"
+          onclick="fillDemo('viewer@vaultshare.io', 'Viewer!12345')"
+          class="bg-slate-800/80 hover:bg-slate-800 border theme-border theme-text rounded-lg p-2 text-center text-xs transition group cursor-pointer"
+        >
+          <div class="font-bold flex items-center justify-center gap-1 group-hover:text-white">
+            <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-400"></i> Viewer
+          </div>
+          <div class="text-[10px] theme-text-muted mt-0.5">Read-Only</div>
+        </button>
+
+        <button
+          type="button"
+          onclick="fillDemo('pending@vaultshare.io', 'Pending!12345')"
+          class="bg-amber-950/40 hover:bg-amber-900/60 border border-amber-700/50 text-amber-300 rounded-lg p-2 text-center text-xs transition group cursor-pointer"
+        >
+          <div class="font-bold flex items-center justify-center gap-1 group-hover:text-amber-200">
+            <i data-lucide="hourglass" class="w-3.5 h-3.5 text-amber-400"></i> Pending
+          </div>
+          <div class="text-[10px] theme-text-muted mt-0.5">Approval Gate</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-5 text-center text-xs theme-text-muted">
+      Don't have an account?
+      <a href="/register" class="accent-teal hover:underline font-medium ml-1">Create an account</a>
+    </div>
+  </div>
+
+  <!-- Security callout footer -->
+  <div class="mt-6 flex items-center justify-center gap-4 text-xs theme-text-muted">
+    <div class="flex items-center gap-1">
+      <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i>
+      <span>Bcrypt 12 Rounds</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i>
+      <span>Rate Limited (5 max/5m)</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i>
+      <span>CSRF Guarded</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function fillDemo(username, password) {
+    document.getElementById('username_input').value = username;
+    document.getElementById('password_input').value = password;
+  }
+</script>
+{% endblock %}

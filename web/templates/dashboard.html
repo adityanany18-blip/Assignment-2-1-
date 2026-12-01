@@ -1,0 +1,1173 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Files Dashboard | VaultShare{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header Banner & Role Context -->
+  <div class="theme-surface border theme-border rounded-2xl p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-hover-fx">
+    <div>
+      <div class="flex items-center gap-2 mb-1">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold
+          {% if current_user.role_name == 'admin' %}badge-role-admin
+          {% elif current_user.role_name == 'editor' %}badge-role-editor
+          {% else %}badge-role-viewer{% endif %}">
+          <span class="w-1.5 h-1.5 rounded-full
+            {% if current_user.role_name == 'admin' %}bg-purple-400
+            {% elif current_user.role_name == 'editor' %}bg-teal-400
+            {% else %}bg-slate-400{% endif %}"></span>
+          Role: {{ current_user.role_name|capitalize }}
+        </span>
+        <span class="text-xs text-slate-500">•</span>
+        <span class="text-xs theme-text-muted font-mono">{{ current_user.email }}</span>
+      </div>
+      <h1 class="text-2xl font-bold theme-text tracking-tight">Encrypted Storage Vault</h1>
+      <p class="text-sm theme-text-muted mt-0.5">
+        {% if current_user.role_name == 'admin' %}
+          Full system access. Universal read, write, edit, delete, sharing, approval queue, and audit log inspection.
+        {% elif current_user.role_name == 'editor' %}
+          Upload new files, replace/edit own or shared files, delete and share your files.
+        {% else %}
+          Read-only access. You can view metadata and download decrypted files shared with you.
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="flex items-center gap-3 w-full md:w-auto">
+      {% if can_upload %}
+      <button
+        onclick="openUploadModal()"
+        class="w-full md:w-auto bg-teal-600 hover:bg-teal-500 text-white font-medium px-4 py-2 rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg shadow-teal-500/20 transition cursor-pointer"
+      >
+        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+        <span>Upload Encrypted File</span>
+      </button>
+      {% else %}
+      <div class="w-full md:w-auto px-4 py-2 rounded-xl theme-surface-subtle border theme-border text-slate-400 text-xs flex items-center justify-center gap-2" title="Viewer role cannot upload">
+        <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-500"></i>
+        <span>Upload Locked (Viewer Role)</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Deployed Public Link Notification Banner (if deployed) -->
+  {% if request.query_params.get('deployed_public_id') %}
+  <div class="p-4 rounded-2xl bg-gradient-to-r from-purple-950/70 via-slate-900 to-emerald-950/70 border border-purple-500/50 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3 animate-fade-in">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center accent-violet flex-shrink-0">
+        <i data-lucide="globe" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="text-xs font-bold text-white flex items-center gap-2">
+          <span>Public Link Successfully Deployed!</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        </div>
+        <p class="text-[11px] theme-text-muted mt-0.5">Anonymous users can now decrypt, inspect, and download this file directly via the public link.</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 w-full sm:w-auto">
+      <input
+        type="text"
+        id="deployedPublicUrl"
+        readonly
+        value="http://127.0.0.1:8000/public/{{ request.query_params.get('deployed_public_id') }}"
+        class="bg-slate-950 border theme-border rounded-lg px-3 py-1.5 text-xs font-mono text-purple-300 w-full sm:w-72"
+      />
+      <button
+        type="button"
+        onclick="copyDeployedUrl()"
+        class="btn-action-public px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer flex items-center gap-1"
+      >
+        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Link
+      </button>
+      <a
+        href="/public/{{ request.query_params.get('deployed_public_id') }}"
+        target="_blank"
+        class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-purple-600 hover:bg-purple-500 transition whitespace-nowrap flex items-center gap-1"
+      >
+        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Open
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Metric Statistics & Storage Quota Bar -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <!-- Storage Quota Bar Card -->
+    <div class="theme-surface border theme-border rounded-xl p-4 md:col-span-1 flex flex-col justify-between">
+      <div>
+        <div class="text-xs theme-text-muted font-medium flex items-center justify-between">
+          <span>Storage Quota</span>
+          <i data-lucide="hard-drive" class="w-4 h-4 accent-teal"></i>
+        </div>
+        <div class="flex items-baseline gap-1 mt-2">
+          <span class="text-2xl font-bold theme-text font-mono">{{ storage_stats.used_mb }}</span>
+          <span class="text-xs theme-text-muted font-mono">/ {{ storage_stats.quota_mb }} MB</span>
+        </div>
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-800 rounded-full h-2 mt-2 overflow-hidden">
+          <div
+            class="h-2 rounded-full transition-all duration-500 {% if storage_stats.percentage > 90 %}bg-rose-500{% elif storage_stats.percentage > 70 %}bg-amber-500{% else %}bg-teal-500{% endif %}"
+            style="width: {{ storage_stats.percentage }}%"
+          ></div>
+        </div>
+      </div>
+      <div class="text-[11px] theme-text-muted mt-2 flex items-center justify-between">
+        <span>{{ storage_stats.percentage }}% capacity used</span>
+        <span class="font-mono text-teal-400">Enforced</span>
+      </div>
+    </div>
+
+    <!-- Accessible Files -->
+    <div class="theme-surface border theme-border rounded-xl p-4">
+      <div class="text-xs theme-text-muted font-medium flex items-center justify-between">
+        <span>Accessible Files</span>
+        <i data-lucide="file-check" class="w-4 h-4 accent-teal"></i>
+      </div>
+      <div class="text-2xl font-bold theme-text mt-2">{{ files|length }}</div>
+      <div class="text-[11px] theme-text-muted mt-0.5">Permitted for your role</div>
+    </div>
+
+    <!-- Encryption Standard -->
+    <div class="theme-surface border theme-border rounded-xl p-4">
+      <div class="text-xs theme-text-muted font-medium flex items-center justify-between">
+        <span>Encryption Standard</span>
+        <i data-lucide="key" class="w-4 h-4 text-emerald-400"></i>
+      </div>
+      <div class="text-xl font-bold text-emerald-400 mt-2 font-mono flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Fernet AES-256
+      </div>
+      <div class="text-[11px] theme-text-muted mt-0.5">Authenticated CBC + HMAC</div>
+    </div>
+
+    <!-- Integrity Standard -->
+    <div class="theme-surface border theme-border rounded-xl p-4">
+      <div class="text-xs theme-text-muted font-medium flex items-center justify-between">
+        <span>Integrity Standard</span>
+        <i data-lucide="hash" class="w-4 h-4 text-amber-400"></i>
+      </div>
+      <div class="text-xl font-bold text-amber-300 mt-2 font-mono">SHA-256</div>
+      <div class="text-[11px] theme-text-muted mt-0.5">Tamper verification on read</div>
+    </div>
+  </div>
+
+  <!-- Onboarding Checklist -->
+  <div class="theme-surface border theme-border rounded-2xl p-5 shadow-lg">
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2">
+        <i data-lucide="compass" class="w-4 h-4 accent-teal"></i>
+        <h3 class="text-sm font-bold theme-text">Onboarding & Security Workflow</h3>
+      </div>
+      <span class="text-[11px] font-mono text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded border border-teal-500/30">Getting Started</span>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <!-- Item 1 -->
+      <div class="p-3 rounded-xl theme-surface-subtle border theme-border flex items-start gap-3">
+        <div class="w-6 h-6 rounded-lg {% if files|length > 0 %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/30{% else %}bg-slate-800 text-slate-500{% endif %} flex items-center justify-center flex-shrink-0 mt-0.5">
+          <i data-lucide="{% if files|length > 0 %}check{% else %}upload{% endif %}" class="w-3.5 h-3.5"></i>
+        </div>
+        <div>
+          <div class="text-xs font-semibold theme-text">1. Upload & Ingest</div>
+          <div class="text-[11px] theme-text-muted mt-0.5">Ingest raw files into zero-knowledge AES-256 ciphertext blobs.</div>
+        </div>
+      </div>
+      <!-- Item 2 -->
+      <div class="p-3 rounded-xl theme-surface-subtle border theme-border flex items-start gap-3">
+        <div class="w-6 h-6 rounded-lg bg-teal-500/20 accent-teal border border-teal-500/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <i data-lucide="split" class="w-3.5 h-3.5"></i>
+        </div>
+        <div>
+          <div class="text-xs font-semibold theme-text">2. Side-by-Side Decrypt</div>
+          <div class="text-[11px] theme-text-muted mt-0.5">Compare encrypted ciphertext with in-memory plaintext streams.</div>
+        </div>
+      </div>
+      <!-- Item 3 -->
+      <div class="p-3 rounded-xl theme-surface-subtle border theme-border flex items-start gap-3">
+        <div class="w-6 h-6 rounded-lg bg-violet-500/20 accent-violet border border-purple-500/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+        </div>
+        <div>
+          <div class="text-xs font-semibold theme-text">3. Deploy Public Link</div>
+          <div class="text-[11px] theme-text-muted mt-0.5">Generate anonymous public sharing links (Admin capability).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Chart.js Visualizations -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Chart 1: Uploads Over Time -->
+    <div class="theme-surface border theme-border rounded-2xl p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <i data-lucide="trending-up" class="w-4 h-4 accent-teal"></i>
+          <h3 class="text-sm font-semibold theme-text">Uploads Over Time</h3>
+        </div>
+        <span class="text-[10px] theme-text-muted font-mono">Recent Activity</span>
+      </div>
+      <div class="h-48 relative">
+        <canvas id="timelineChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 2: Files by Type -->
+    <div class="theme-surface border theme-border rounded-2xl p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <i data-lucide="pie-chart" class="w-4 h-4 accent-violet"></i>
+          <h3 class="text-sm font-semibold theme-text">Files by Category</h3>
+        </div>
+        <span class="text-[10px] theme-text-muted font-mono">MIME Distribution</span>
+      </div>
+      <div class="h-48 relative flex items-center justify-center">
+        <canvas id="typesChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 3: Security Telemetry / Contributors -->
+    <div class="theme-surface border theme-border rounded-2xl p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          {% if current_user.role_name == 'admin' %}
+          <i data-lucide="shield-alert" class="w-4 h-4 text-rose-400"></i>
+          <h3 class="text-sm font-semibold theme-text">Allowed vs Denied Actions</h3>
+          {% else %}
+          <i data-lucide="users" class="w-4 h-4 text-indigo-400"></i>
+          <h3 class="text-sm font-semibold theme-text">Vault Contributors</h3>
+          {% endif %}
+        </div>
+        <span class="text-[10px] theme-text-muted font-mono">Telemetry</span>
+      </div>
+      <div class="h-48 relative flex items-center justify-center">
+        {% if current_user.role_name == 'admin' %}
+        <canvas id="securityChart"></canvas>
+        {% else %}
+        <canvas id="usersChart"></canvas>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Vault Files Table Card with Rich Colored Action Buttons -->
+  <div class="theme-surface border theme-border rounded-2xl overflow-hidden shadow-xl">
+    <div class="p-4 sm:px-6 border-b theme-border flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4 accent-teal"></i>
+        <h2 class="text-base font-semibold theme-text">Encrypted Vault Files</h2>
+        <span class="text-xs theme-text-muted ml-1">({{ files|length }} items)</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-mono theme-text-muted bg-slate-950/60 px-2.5 py-1 rounded-md border theme-border flex items-center gap-1.5">
+          <i data-lucide="database" class="w-3 h-3 text-emerald-400"></i> Storage: /encrypted_vault/
+        </span>
+      </div>
+    </div>
+
+    {% if files %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="theme-surface-subtle text-xs font-semibold theme-text-muted uppercase tracking-wider border-b theme-border">
+          <tr>
+            <th class="py-3.5 px-4 sm:px-6">Document & Security</th>
+            <th class="py-3.5 px-4">Integrity (SHA-256)</th>
+            <th class="py-3.5 px-4">Size</th>
+            <th class="py-3.5 px-4">Owner / Access</th>
+            <th class="py-3.5 px-4 text-right">Crypto Operations & Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y theme-border font-sans">
+          {% for f in files %}
+          <tr class="hover:bg-slate-800/20 transition group">
+            <!-- Name, Star Mark, Encrypted Badge, and Public Link Badge -->
+            <td class="py-4 px-4 sm:px-6">
+              <div class="flex items-start gap-3">
+                <!-- Star Mark Toggle Button (Admin & Authorized users) -->
+                <form method="POST" action="/files/{{ f.id }}/star" class="inline mt-1 flex-shrink-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button
+                    type="submit"
+                    class="p-1 rounded-lg transition cursor-pointer {% if f.is_starred %}text-amber-400 hover:text-amber-300 bg-amber-400/10{% else %}text-slate-600 hover:text-amber-400 hover:bg-slate-800/60{% endif %}"
+                    title="{% if f.is_starred %}Starred Priority Document (Click to unstar){% else %}Give Star Mark ⭐{% endif %}"
+                  >
+                    <i data-lucide="star" class="w-4 h-4 {% if f.is_starred %}fill-amber-400 text-amber-400{% endif %}"></i>
+                  </button>
+                </form>
+
+                <div class="w-9 h-9 rounded-xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-center accent-teal flex-shrink-0 mt-0.5">
+                  <i data-lucide="file-text" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <div class="font-bold theme-text flex flex-wrap items-center gap-2">
+                    <span>{{ f.original_filename }}</span>
+                    <!-- Starred Priority Badge -->
+                    {% if f.is_starred %}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60 shadow-sm" title="Priority Starred Document">
+                      <i data-lucide="star" class="w-2.5 h-2.5 fill-amber-400 text-amber-400"></i>
+                      Starred
+                    </span>
+                    {% endif %}
+                    <!-- Encrypted Badge -->
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-950/70 text-emerald-300 border border-emerald-700/60">
+                      <i data-lucide="lock" class="w-2.5 h-2.5"></i>
+                      Encrypted
+                    </span>
+                    <!-- Custom Key Badge -->
+                    {% if f.encryption_mode == 'CUSTOM_KEY' %}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-950/80 text-cyan-300 border border-cyan-700/60" title="Protected with Custom Key{% if f.key_hint %} (Hint: {{ f.key_hint }}){% endif %}">
+                      <i data-lucide="key" class="w-2.5 h-2.5 text-cyan-400"></i>
+                      Custom Key
+                    </span>
+                    {% endif %}
+                    <!-- Public Link Active Badge -->
+                    {% if f.is_public %}
+                    <span class="badge-public-active inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold" title="Anonymous public access link is active">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                      Public Link Active
+                    </span>
+                    {% endif %}
+                  </div>
+                  <div class="text-[11px] theme-text-muted font-mono mt-0.5 flex items-center gap-2">
+                    <span>UUID: {{ f.id[:8] }}...{{ f.id[-4:] }}</span>
+                    <span>•</span>
+                    <span>{{ f.mime_type }}</span>
+                    {% if f.encryption_mode == 'CUSTOM_KEY' and f.key_hint %}
+                    <span>•</span>
+                    <span class="text-cyan-400/90 font-sans text-[10px]">Hint: {{ f.key_hint }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <!-- SHA-256 Checksum -->
+            <td class="py-4 px-4">
+              <div class="inline-flex items-center gap-1 bg-slate-950/80 border theme-border rounded px-2 py-1 font-mono text-[11px] text-slate-300" title="{{ f.checksum_sha256 }}">
+                <i data-lucide="hash" class="w-3 h-3 text-amber-400"></i>
+                <span>{{ f.checksum_sha256[:10] }}...{{ f.checksum_sha256[-4:] }}</span>
+                <button
+                  type="button"
+                  onclick="copyToClipboard('{{ f.checksum_sha256 }}')"
+                  class="text-slate-500 hover:text-white ml-1 transition"
+                  title="Copy full SHA-256 checksum"
+                >
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                </button>
+              </div>
+            </td>
+
+            <!-- Size & Timestamp -->
+            <td class="py-4 px-4 font-mono text-xs text-slate-300">
+              <div>{{ (f.size_bytes / 1024)|round(1) }} KB</div>
+              <div class="text-[10px] theme-text-muted mt-0.5">{{ f.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            </td>
+
+            <!-- Owner & Access Status -->
+            <td class="py-4 px-4">
+              <div class="text-xs theme-text font-medium flex items-center gap-1.5">
+                <i data-lucide="user" class="w-3.5 h-3.5 theme-text-muted"></i>
+                <span>{{ f.owner.username }}</span>
+              </div>
+              <div class="mt-1">
+                {% if f.owner_id == current_user.id %}
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-subtle text-teal-300 border border-teal-500/40">Owner</span>
+                {% elif current_user.role_name == 'admin' %}
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-violet-subtle accent-violet border border-purple-500/40">Admin Override</span>
+                {% else %}
+                  {% set ns = namespace(found_share=none) %}
+                  {% for s in f.shares %}
+                    {% if s.shared_with_user_id == current_user.id %}
+                      {% set ns.found_share = s %}
+                    {% endif %}
+                  {% endfor %}
+                  {% if ns.found_share %}
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-950/60 text-indigo-300 border border-indigo-800/40">
+                      Shared ({{ ns.found_share.permission|capitalize }})
+                    </span>
+                  {% else %}
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium theme-surface-subtle theme-text-muted">Accessible</span>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </td>
+
+            <!-- Actions with Rich Color Effects & Side-by-Side Decrypt Button -->
+            <td class="py-4 px-4 sm:px-6 text-right">
+              <div class="flex items-center justify-end gap-1.5 flex-wrap">
+                
+                <!-- 1. Decrypt & View (Side-by-Side Comparison) - Cyan/Teal Effect -->
+                <button
+                  type="button"
+                  onclick="openSideBySideDecrypt('{{ f.id }}', '{{ f.original_filename }}')"
+                  class="btn-action-view px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  title="Decrypt in-memory and inspect side-by-side with raw ciphertext"
+                >
+                  <i data-lucide="split" class="w-3.5 h-3.5"></i>
+                  <span>Decrypt & View</span>
+                </button>
+
+                <!-- 2. Download Decrypted File - Emerald Green Effect -->
+                <a
+                  href="/files/{{ f.id }}/download"
+                  class="btn-action-download px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                  title="Decrypt & Stream to Disk"
+                >
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Download</span>
+                </a>
+
+                <!-- 3. Deploy Public Link / Copy Public Link - Violet/Purple Effect -->
+                {% if f.is_public %}
+                <button
+                  type="button"
+                  onclick="copyPublicLinkUrl('/public/{{ f.id }}')"
+                  class="btn-action-public px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  title="Copy Active Public Shareable URL"
+                >
+                  <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                  <span>Copy Link</span>
+                </button>
+
+                {% if current_user.has_permission('deploy_public_link', f) %}
+                <form method="POST" action="/files/{{ f.id }}/revoke-public" class="inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button
+                    type="submit"
+                    class="p-1.5 rounded-lg text-xs text-rose-400 hover:text-white hover:bg-rose-900/60 border border-rose-800/40 transition cursor-pointer"
+                    title="Revoke Public Access"
+                  >
+                    <i data-lucide="link-2-off" class="w-3.5 h-3.5"></i>
+                  </button>
+                </form>
+                {% endif %}
+
+                {% else %}
+                <form method="POST" action="/files/{{ f.id }}/deploy-public" class="inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button
+                    type="submit"
+                    class="btn-action-public px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm"
+                    title="Deploy Anonymous Public Link (Requires Admin Privilege)"
+                  >
+                    <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                    <span>Deploy Link</span>
+                  </button>
+                </form>
+                {% endif %}
+
+                <!-- 4. Share File - Sky Blue Effect -->
+                {% if current_user.has_permission('share', f) %}
+                <button
+                  type="button"
+                  onclick="openShareModal('{{ f.id }}', '{{ f.original_filename }}')"
+                  class="btn-action-share p-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                  title="Share File"
+                >
+                  <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                </button>
+                {% endif %}
+
+                <!-- 5. Replace / Edit Content - Amber Effect -->
+                {% if current_user.has_permission('edit', f) %}
+                <button
+                  type="button"
+                  onclick="openReplaceModal('{{ f.id }}', '{{ f.original_filename }}')"
+                  class="btn-action-edit p-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                  title="Replace Content (Re-encrypt)"
+                >
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                </button>
+                {% endif %}
+
+                <!-- 6. Delete File - Rose / Red Effect -->
+                {% if current_user.has_permission('delete', f) %}
+                <button
+                  type="button"
+                  onclick="openDeleteModal('{{ f.id }}', '{{ f.original_filename }}')"
+                  class="btn-action-delete p-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                  title="Permanently Delete"
+                >
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+                {% endif %}
+
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="py-16 text-center">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl theme-surface-subtle theme-text-muted mb-3 border theme-border">
+        <i data-lucide="inbox" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-sm font-semibold theme-text">No encrypted files available</h3>
+      <p class="text-xs theme-text-muted mt-1 max-w-sm mx-auto">
+        {% if can_upload %}
+        Your vault currently contains no files. Upload your first document to encrypt it at rest.
+        {% else %}
+        No files have been shared with your Viewer identity yet. Ask an Editor or Admin to share files with you.
+        {% endif %}
+      </p>
+      {% if can_upload %}
+      <button
+        onclick="openUploadModal()"
+        class="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-white bg-teal-600 hover:bg-teal-500 px-3 py-1.5 rounded-lg shadow transition cursor-pointer"
+      >
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Upload Document
+      </button>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- 1. Interactive Side-by-Side Decryption Comparison Modal (Core Feature) -->
+<div id="sideBySideModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+  <div class="theme-surface border theme-border rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden card-hover-fx">
+    <!-- Modal Header -->
+    <div class="p-5 border-b theme-border flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center accent-teal">
+          <i data-lucide="split" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="modalFileTitle" class="text-base font-bold theme-text">Decrypted File Stream</h3>
+            <span id="modalVerifiedBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/60">
+              <i data-lucide="check-check" class="w-3 h-3 text-emerald-400"></i> SHA-256 Verified
+            </span>
+          </div>
+          <p id="modalFileSub" class="text-xs theme-text-muted font-mono mt-0.5">Fetching cryptographic telemetry...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="closeSideBySideModal()" class="p-2 rounded-xl theme-surface-subtle text-slate-400 hover:text-white border theme-border cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Key Prompt Bar (when file is protected with custom key or user provides key) -->
+    <div id="modalCustomKeyBar" class="px-5 py-3 bg-cyan-950/40 border-b border-cyan-800/40 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2 text-xs">
+        <i data-lucide="key" class="w-4 h-4 text-cyan-400"></i>
+        <span class="font-semibold text-cyan-200">Custom Key Protected:</span>
+        <span id="modalKeyHintText" class="text-[11px] font-mono text-cyan-400"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <input
+          type="password"
+          id="modalCustomKeyInput"
+          placeholder="Enter decryption key..."
+          onkeydown="if(event.key==='Enter') submitModalCustomKey()"
+          class="bg-slate-950 border theme-border rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-cyan-500 font-mono w-48 sm:w-64"
+        >
+        <button
+          type="button"
+          onclick="submitModalCustomKey()"
+          class="px-3 py-1 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white flex items-center gap-1 cursor-pointer transition shadow-sm"
+        >
+          <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+          <span>Decrypt with Key</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Body: Side-by-Side 2 Columns -->
+    <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x theme-border flex-1 overflow-y-auto">
+      <!-- Left Column: Raw Encrypted Ciphertext -->
+      <div class="p-5 space-y-3 bg-slate-950/70">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-rose-400 flex items-center gap-1.5">
+            <i data-lucide="lock" class="w-4 h-4"></i> Raw Ciphertext at Rest (Disk)
+          </span>
+          <span id="modalDiskPath" class="text-[10px] font-mono text-slate-500 truncate max-w-[200px]"></span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900 border theme-border text-[11px] font-mono text-slate-400">
+          <div class="text-slate-500 mb-1">// Cryptographic Specification:</div>
+          <div>Cipher: <span class="accent-teal font-semibold">Fernet (AES-128/256-CBC)</span></div>
+          <div>Padding: <span class="text-slate-300">PKCS7</span> • Hash: <span class="text-amber-400">HMAC-SHA256</span></div>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase font-mono text-slate-500 mb-1">Encrypted Ciphertext Stream</label>
+          <div id="modalCiphertext" class="p-3.5 rounded-xl bg-slate-950 border border-rose-900/40 text-slate-400 font-mono text-[11px] h-72 overflow-y-auto side-scroll whitespace-pre-wrap break-all select-all leading-relaxed">
+            Loading ciphertext...
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: In-Memory Decrypted Plaintext -->
+      <div class="p-5 space-y-3 bg-slate-900/40">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+            <i data-lucide="unlock" class="w-4 h-4"></i> In-Memory Plaintext (RAM Buffer)
+          </span>
+          <button type="button" onclick="copyModalPlaintext()" class="text-[10px] px-2 py-1 rounded theme-surface-subtle border theme-border theme-text-muted hover:theme-text flex items-center gap-1 cursor-pointer">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy Plaintext
+          </button>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 text-[11px] font-mono text-emerald-300">
+          <div class="text-emerald-400 font-bold">// Zero Disk Leakage:</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Plaintext decrypted on-the-fly directly in RAM. No unencrypted files stored on disk volume.</div>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase font-mono text-slate-500 mb-1">Decrypted Plaintext Stream</label>
+          <div id="modalPlaintext" class="p-3.5 rounded-xl bg-slate-950 border border-emerald-900/40 text-emerald-100 font-mono text-[11px] h-72 overflow-y-auto side-scroll whitespace-pre-wrap select-all leading-relaxed">
+            Decrypting...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer Toolbar -->
+    <div class="p-4 sm:px-6 border-t theme-border bg-slate-950 flex flex-wrap items-center justify-between gap-3">
+      <div id="modalPublicLinkBox" class="hidden items-center gap-2 text-xs">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-purple-950 text-purple-300 border border-purple-700/60">
+          <i data-lucide="globe" class="w-3 h-3 text-purple-400"></i> Public Link
+        </span>
+        <input type="text" id="modalPublicUrlInput" readonly class="bg-slate-900 border theme-border rounded px-2 py-1 text-xs font-mono text-purple-300 w-64" />
+        <button type="button" onclick="copyModalPublicUrl()" class="px-2.5 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white font-medium text-xs transition cursor-pointer">
+          Copy
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <button type="button" onclick="closeSideBySideModal()" class="px-4 py-2 text-xs font-medium theme-surface-subtle theme-text rounded-xl border theme-border cursor-pointer">Close</button>
+        <a id="modalDownloadBtn" href="#" class="btn-action-download px-4 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Decrypted File
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Upload File Modal -->
+{% if can_upload %}
+<div id="uploadModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="theme-surface border theme-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
+    <div class="flex items-center justify-between pb-4 border-b theme-border">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-5 h-5 accent-teal"></i>
+        <h3 class="text-base font-bold theme-text">Upload & Encrypt File</h3>
+      </div>
+      <button onclick="closeUploadModal()" class="theme-text-muted hover:theme-text">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <form method="POST" action="/files/upload" enctype="multipart/form-data" id="uploadForm" onsubmit="handleUploadSubmit(event)" class="mt-4 space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div>
+        <label class="block text-xs font-medium theme-text mb-1.5">Select Document</label>
+        <div class="border-2 border-dashed theme-border hover:border-teal-500/60 rounded-xl p-6 text-center cursor-pointer transition bg-slate-950/40">
+          <input type="file" name="file" id="fileUploadInput" required class="w-full text-xs theme-text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-teal-600 file:text-white hover:file:bg-teal-500 cursor-pointer">
+          <p class="text-[11px] theme-text-muted mt-2">Max size: 25 MB. Disallowed: .exe, .bat, .sh, .dll</p>
+        </div>
+      </div>
+
+      <!-- Animated Progress Pipeline Indicator -->
+      <div id="uploadProgressBox" class="hidden p-4 rounded-xl theme-surface-subtle border theme-border space-y-3">
+        <div class="flex items-center justify-between text-xs font-semibold theme-text">
+          <span id="progressStepLabel">Encrypting in Memory...</span>
+          <span id="progressPctLabel" class="font-mono accent-teal">0%</span>
+        </div>
+        <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+          <div id="progressBarFill" class="bg-teal-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="grid grid-cols-4 gap-1 text-[10px] text-center theme-text-muted font-mono">
+          <span id="step1" class="text-teal-400 font-bold">1. Ingest</span>
+          <span id="step2">2. Hash</span>
+          <span id="step3">3. Encrypt</span>
+          <span id="step4">4. Vault</span>
+        </div>
+      </div>
+
+      <!-- Custom Encryption Key Option -->
+      <div class="border theme-border rounded-xl p-3 bg-slate-950/60 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold theme-text flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="customKeyToggle" onchange="toggleCustomKeyFields()" class="rounded border-slate-700 bg-slate-900 text-teal-500 focus:ring-teal-500 cursor-pointer">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="key" class="w-3.5 h-3.5 accent-teal"></i>
+              Protect with Custom Passphrase / Key
+            </span>
+          </label>
+          <span class="text-[10px] font-mono text-teal-400">Optional</span>
+        </div>
+
+        <div id="customKeyBox" class="hidden space-y-2 pt-2 border-t theme-border">
+          <div>
+            <label class="block text-[11px] font-medium theme-text-muted mb-1">Secret Key / Passphrase</label>
+            <input
+              type="password"
+              name="custom_key"
+              id="uploadCustomKey"
+              placeholder="e.g. MySecretPassphrase!2026"
+              class="w-full text-xs bg-slate-900 border theme-border rounded-lg px-3 py-1.5 theme-text focus:outline-none focus:border-teal-500 font-mono"
+            >
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium theme-text-muted mb-1">Key Hint (Helpful Reminder)</label>
+            <input
+              type="text"
+              name="key_hint"
+              placeholder="e.g. Project Orion launch phrase"
+              class="w-full text-xs bg-slate-900 border theme-border rounded-lg px-3 py-1.5 theme-text focus:outline-none focus:border-teal-500"
+            >
+          </div>
+          <p class="text-[10px] text-amber-300 font-mono">
+            ⚠️ Anyone decrypting or downloading this file must enter this exact key.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-lg bg-teal-subtle border border-teal-500/30 text-teal-300 text-xs flex items-start gap-2">
+        <i data-lucide="lock" class="w-4 h-4 accent-teal flex-shrink-0 mt-0.5"></i>
+        <div>
+          <span class="font-semibold">Zero-Knowledge Pipeline:</span>
+          <p class="text-[11px] theme-text-muted mt-0.5">SHA-256 pre-computed, AES-256 Fernet encrypted in RAM, written as UUID blob.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeUploadModal()" class="px-4 py-2 text-xs font-medium theme-surface-subtle theme-text rounded-lg">Cancel</button>
+        <button type="submit" id="submitUploadBtn" class="px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-500 rounded-lg shadow-md transition flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          Encrypt & Store
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- 3. Share Modal -->
+<div id="shareModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="theme-surface border theme-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
+    <div class="flex items-center justify-between pb-4 border-b theme-border">
+      <div class="flex items-center gap-2">
+        <i data-lucide="user-plus" class="w-5 h-5 text-sky-400"></i>
+        <h3 class="text-base font-bold theme-text">Share Encrypted File</h3>
+      </div>
+      <button onclick="closeShareModal()" class="theme-text-muted hover:theme-text">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <form method="POST" id="shareForm" class="mt-4 space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div>
+        <label class="block text-xs font-medium theme-text mb-1">Target File</label>
+        <div id="shareFileName" class="text-xs font-mono theme-text-muted bg-slate-950 p-2 rounded-lg border theme-border"></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium theme-text mb-1.5">Share with Username</label>
+        <input
+          type="text"
+          name="target_username"
+          required
+          placeholder="e.g. viewer_user or viewer@vaultshare.io"
+          class="w-full bg-slate-950 border theme-border rounded-lg px-3 py-2 text-sm theme-text placeholder-slate-600 focus:outline-none focus:border-teal-500"
+        >
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium theme-text mb-1.5">Access Permission Level</label>
+        <select
+          name="permission"
+          class="w-full bg-slate-950 border theme-border rounded-lg px-3 py-2 text-sm theme-text focus:outline-none focus:border-teal-500"
+        >
+          <option value="view">View & Download (Read-Only)</option>
+          <option value="edit">Edit & Replace Content (Read + Write)</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeShareModal()" class="px-4 py-2 text-xs font-medium theme-surface-subtle theme-text rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-500 rounded-lg shadow-md transition flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="share" class="w-3.5 h-3.5"></i>
+          Grant Access
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 4. Replace/Edit Modal -->
+<div id="replaceModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="theme-surface border theme-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
+    <div class="flex items-center justify-between pb-4 border-b theme-border">
+      <div class="flex items-center gap-2">
+        <i data-lucide="refresh-cw" class="w-5 h-5 text-amber-400"></i>
+        <h3 class="text-base font-bold theme-text">Replace File Content</h3>
+      </div>
+      <button onclick="closeReplaceModal()" class="theme-text-muted hover:theme-text">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <form method="POST" id="replaceForm" enctype="multipart/form-data" class="mt-4 space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div>
+        <label class="block text-xs font-medium theme-text mb-1">Replacing Document</label>
+        <div id="replaceFileName" class="text-xs font-mono theme-text-muted bg-slate-950 p-2 rounded-lg border theme-border"></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium theme-text mb-1.5">Select New Version</label>
+        <input type="file" name="file" required class="w-full text-xs theme-text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-500 cursor-pointer">
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeReplaceModal()" class="px-4 py-2 text-xs font-medium theme-surface-subtle theme-text rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-500 rounded-lg shadow-md transition flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          Re-encrypt & Replace
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 5. Delete Confirmation Modal -->
+<div id="deleteModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="theme-surface border theme-border rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+    <div class="text-center">
+      <div class="w-12 h-12 rounded-xl bg-rose-950/60 border border-rose-800/60 text-rose-400 inline-flex items-center justify-center mb-3">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-bold theme-text">Permanently Delete File?</h3>
+      <p class="text-xs theme-text-muted mt-1">This will permanently purge the encrypted ciphertext from disk and database.</p>
+      <div id="deleteFileName" class="text-xs font-mono text-slate-300 bg-slate-950 p-2 rounded-lg border theme-border mt-3 truncate"></div>
+    </div>
+
+    <form method="POST" id="deleteForm" class="mt-5 flex items-center justify-center gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="button" onclick="closeDeleteModal()" class="w-1/2 py-2 text-xs font-medium theme-surface-subtle theme-text rounded-lg cursor-pointer">Cancel</button>
+      <button type="submit" class="w-1/2 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-lg shadow-md transition flex items-center justify-center gap-1 cursor-pointer">
+        <i data-lucide="trash" class="w-3.5 h-3.5"></i> Delete
+      </button>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // --- Side-by-Side Decryption Comparison Viewer ---
+  let currentModalFileId = '';
+  let currentModalFilename = '';
+
+  function openSideBySideDecrypt(fileId, filename, key = '') {
+    currentModalFileId = fileId;
+    currentModalFilename = filename;
+    document.getElementById('modalFileTitle').innerText = filename;
+    document.getElementById('modalFileSub').innerText = 'UUID: ' + fileId + ' • Decrypting in RAM...';
+    document.getElementById('modalCiphertext').innerText = 'Streaming raw ciphertext from vault storage...';
+    document.getElementById('modalPlaintext').innerText = 'Computing SHA-256 integrity check and decrypting in RAM...';
+    
+    let dlUrl = '/files/' + fileId + '/download';
+    if (key) {
+      dlUrl += '?key=' + encodeURIComponent(key);
+    }
+    document.getElementById('modalDownloadBtn').href = dlUrl;
+    document.getElementById('sideBySideModal').classList.remove('hidden');
+
+    let fetchUrl = '/files/' + fileId + '/preview';
+    if (key) {
+      fetchUrl += '?key=' + encodeURIComponent(key);
+    }
+
+    fetch(fetchUrl)
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Decryption failed or access denied.');
+        }
+        return data;
+      })
+      .then(data => {
+        document.getElementById('modalFileSub').innerText = data.filename + ' (' + data.size_formatted + ') • ' + data.mime_type + ' • Owner: ' + data.owner;
+        document.getElementById('modalDiskPath').innerText = data.stored_filename;
+        document.getElementById('modalCiphertext').innerText = data.ciphertext_sample || '[Ciphertext binary stream]';
+        document.getElementById('modalPlaintext').innerText = data.preview_text || '[Empty or binary payload]';
+
+        const keyBar = document.getElementById('modalCustomKeyBar');
+        if (data.encryption_mode === 'CUSTOM_KEY') {
+          keyBar.classList.remove('hidden');
+          const hint = data.key_hint ? `(Hint: ${data.key_hint})` : '(No hint provided)';
+          document.getElementById('modalKeyHintText').innerText = hint;
+        } else {
+          keyBar.classList.add('hidden');
+        }
+
+        // Check if public
+        const publicBox = document.getElementById('modalPublicLinkBox');
+        if (data.is_public && data.public_url) {
+          const fullUrl = window.location.origin + data.public_url;
+          document.getElementById('modalPublicUrlInput').value = fullUrl;
+          publicBox.classList.remove('hidden');
+          publicBox.classList.add('flex');
+        } else {
+          publicBox.classList.add('hidden');
+          publicBox.classList.remove('flex');
+        }
+
+        lucide.createIcons();
+      })
+      .catch(err => {
+        document.getElementById('modalPlaintext').innerText = 'Decryption Blocked: ' + err.message;
+        document.getElementById('modalCiphertext').innerText = 'Unable to stream ciphertext without valid key.';
+        const keyBar = document.getElementById('modalCustomKeyBar');
+        keyBar.classList.remove('hidden');
+        document.getElementById('modalKeyHintText').innerText = 'Enter key/passphrase above to unlock.';
+        lucide.createIcons();
+      });
+  }
+
+  function submitModalCustomKey() {
+    const key = document.getElementById('modalCustomKeyInput').value.trim();
+    if (!key) {
+      alert("Please enter a decryption key or passphrase.");
+      return;
+    }
+    openSideBySideDecrypt(currentModalFileId, currentModalFilename, key);
+  }
+
+  function toggleCustomKeyFields() {
+    const box = document.getElementById('customKeyBox');
+    const checked = document.getElementById('customKeyToggle').checked;
+    if (checked) {
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+      document.getElementById('uploadCustomKey').value = '';
+    }
+  }
+
+  function closeSideBySideModal() {
+    document.getElementById('sideBySideModal').classList.add('hidden');
+  }
+
+  function copyModalPlaintext() {
+    const text = document.getElementById('modalPlaintext').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      alert("Decrypted plaintext copied to clipboard!");
+    });
+  }
+
+  function copyModalPublicUrl() {
+    const input = document.getElementById('modalPublicUrlInput');
+    navigator.clipboard.writeText(input.value).then(() => {
+      alert("Public Link copied to clipboard:\n" + input.value);
+    });
+  }
+
+  function copyPublicLinkUrl(relativeUrl) {
+    const fullUrl = window.location.origin + relativeUrl;
+    navigator.clipboard.writeText(fullUrl).then(() => {
+      alert("Public Link copied to clipboard:\n" + fullUrl);
+    });
+  }
+
+  function copyDeployedUrl() {
+    const input = document.getElementById('deployedPublicUrl');
+    navigator.clipboard.writeText(input.value).then(() => {
+      alert("Public Link copied to clipboard:\n" + input.value);
+    });
+  }
+
+  // --- Upload Modal & Progress Simulation ---
+  function openUploadModal() {
+    document.getElementById('uploadModal').classList.remove('hidden');
+  }
+  function closeUploadModal() {
+    document.getElementById('uploadModal').classList.add('hidden');
+  }
+
+  function handleUploadSubmit(e) {
+    const box = document.getElementById('uploadProgressBox');
+    const btn = document.getElementById('submitUploadBtn');
+    box.classList.remove('hidden');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="animate-spin mr-1">⌛</span> Processing...`;
+
+    const fill = document.getElementById('progressBarFill');
+    const label = document.getElementById('progressStepLabel');
+    const pct = document.getElementById('progressPctLabel');
+
+    setTimeout(() => {
+      fill.style.width = '35%';
+      pct.innerText = '35%';
+      label.innerText = 'Computing SHA-256 Digest...';
+      document.getElementById('step2').className = 'text-amber-400 font-bold';
+    }, 120);
+
+    setTimeout(() => {
+      fill.style.width = '75%';
+      pct.innerText = '75%';
+      label.innerText = 'AES-256 Fernet RAM Encryption...';
+      document.getElementById('step3').className = 'text-purple-400 font-bold';
+    }, 280);
+
+    setTimeout(() => {
+      fill.style.width = '100%';
+      pct.innerText = '100%';
+      label.innerText = 'Storing RFC-4122 UUID Blob...';
+      document.getElementById('step4').className = 'text-emerald-400 font-bold';
+    }, 450);
+  }
+
+  // --- Share, Replace, Delete Modals ---
+  function openShareModal(fileId, filename) {
+    document.getElementById('shareFileName').innerText = filename;
+    document.getElementById('shareForm').action = '/files/' + fileId + '/share';
+    document.getElementById('shareModal').classList.remove('hidden');
+  }
+  function closeShareModal() {
+    document.getElementById('shareModal').classList.add('hidden');
+  }
+
+  function openReplaceModal(fileId, filename) {
+    document.getElementById('replaceFileName').innerText = filename;
+    document.getElementById('replaceForm').action = '/files/' + fileId + '/replace';
+    document.getElementById('replaceModal').classList.remove('hidden');
+  }
+  function closeReplaceModal() {
+    document.getElementById('replaceModal').classList.add('hidden');
+  }
+
+  function openDeleteModal(fileId, filename) {
+    document.getElementById('deleteFileName').innerText = filename;
+    document.getElementById('deleteForm').action = '/files/' + fileId + '/delete';
+    document.getElementById('deleteModal').classList.remove('hidden');
+  }
+  function closeDeleteModal() {
+    document.getElementById('deleteModal').classList.add('hidden');
+  }
+
+  function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+      alert("SHA-256 Checksum copied to clipboard:\n" + text);
+    });
+  }
+
+  // Initialize Chart.js interactive charts
+  document.addEventListener('DOMContentLoaded', function () {
+    const timelineCtx = document.getElementById('timelineChart')?.getContext('2d');
+    if (timelineCtx) {
+      new Chart(timelineCtx, {
+        type: 'line',
+        data: {
+          labels: {{ analytics.timeline_labels | tojson }},
+          datasets: [{
+            label: 'Encrypted Uploads',
+            data: {{ analytics.timeline_data | tojson }},
+            borderColor: '#14B8A6',
+            backgroundColor: 'rgba(20, 184, 166, 0.15)',
+            borderWidth: 2,
+            tension: 0.35,
+            fill: true,
+            pointBackgroundColor: '#14B8A6',
+            pointRadius: 4,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94A3B8', font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { stepSize: 1, color: '#94A3B8', font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    const typesCtx = document.getElementById('typesChart')?.getContext('2d');
+    if (typesCtx) {
+      new Chart(typesCtx, {
+        type: 'doughnut',
+        data: {
+          labels: {{ analytics.type_labels | tojson }},
+          datasets: [{
+            data: {{ analytics.type_data | tojson }},
+            backgroundColor: ['#14B8A6', '#8B5CF6', '#38BDF8', '#F59E0B', '#64748B'],
+            borderWidth: 0,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, color: '#94A3B8', font: { size: 10 } } }
+          },
+          cutout: '68%'
+        }
+      });
+    }
+
+    // Chart 3: Security Telemetry or Contributors
+    const securityCtx = document.getElementById('securityChart')?.getContext('2d');
+    if (securityCtx) {
+      new Chart(securityCtx, {
+        type: 'doughnut',
+        data: {
+          labels: {{ analytics.security_labels | tojson }},
+          datasets: [{
+            data: {{ analytics.security_data | tojson }},
+            backgroundColor: ['#22C55E', '#EF4444'],
+            borderWidth: 0,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, color: '#94A3B8', font: { size: 10 } } }
+          },
+          cutout: '68%'
+        }
+      });
+    }
+
+    const usersCtx = document.getElementById('usersChart')?.getContext('2d');
+    if (usersCtx) {
+      new Chart(usersCtx, {
+        type: 'bar',
+        data: {
+          labels: {{ analytics.user_labels | tojson }},
+          datasets: [{
+            label: 'Files Owned',
+            data: {{ analytics.user_data | tojson }},
+            backgroundColor: '#8B5CF6',
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#94A3B8', font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { stepSize: 1, color: '#94A3B8', font: { size: 10 } } }
+          }
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}VaultShare | Secure Encrypted File Sharing{% endblock %}</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Unified Visual Theme Variables -->
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    code, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col theme-bg theme-text">
+  <!-- Top Navigation Bar -->
+  <header class="border-b theme-border theme-surface/95 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="/dashboard" class="flex items-center space-x-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-teal-500 via-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-teal-500/20 group-hover:shadow-teal-500/40 transition">
+            <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <span class="text-lg font-extrabold tracking-tight theme-text flex items-center gap-1.5">
+              VaultShare
+              <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-teal-subtle accent-teal border border-teal-500/30">AES-256</span>
+            </span>
+          </div>
+        </a>
+
+        {% if current_user %}
+        <nav class="hidden lg:flex items-center space-x-1 pl-6">
+          <a href="/dashboard" class="px-3 py-1.5 text-xs font-semibold rounded-lg {% if active_nav == 'dashboard' %}bg-slate-800/80 theme-text border theme-border{% else %}theme-text-muted hover:theme-text hover:bg-slate-800/40{% endif %} transition flex items-center gap-1.5">
+            <i data-lucide="folder-lock" class="w-3.5 h-3.5 accent-teal"></i> Vault Files
+          </a>
+          {% if current_user.role_name in ['editor', 'admin'] %}
+          <a href="/encryption-center" class="px-3 py-1.5 text-xs font-semibold rounded-lg {% if active_nav == 'crypto' %}bg-slate-800/80 theme-text border theme-border{% else %}theme-text-muted hover:theme-text hover:bg-slate-800/40{% endif %} transition flex items-center gap-1.5">
+            <i data-lucide="cpu" class="w-3.5 h-3.5 accent-teal"></i> Encryption Center
+          </a>
+          {% endif %}
+          <a href="/permissions-matrix" class="px-3 py-1.5 text-xs font-semibold rounded-lg {% if active_nav == 'matrix' %}bg-slate-800/80 theme-text border theme-border{% else %}theme-text-muted hover:theme-text hover:bg-slate-800/40{% endif %} transition flex items-center gap-1.5">
+            <i data-lucide="grid" class="w-3.5 h-3.5"></i> Permissions Matrix
+          </a>
+          {% if current_user.role_name == 'admin' %}
+          <a href="/admin/approvals" class="px-3 py-1.5 text-xs font-semibold rounded-lg {% if active_nav == 'approvals' %}bg-violet-950/70 text-purple-200 border border-purple-700/60{% else %}theme-text-muted hover:text-purple-300 hover:bg-slate-800/40{% endif %} transition flex items-center gap-1.5">
+            <i data-lucide="user-check" class="w-3.5 h-3.5 accent-violet"></i>
+            <span>Approvals</span>
+            {% if pending_count and pending_count > 0 %}
+            <span class="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-black animate-pulse">{{ pending_count }}</span>
+            {% endif %}
+          </a>
+          <a href="/admin" class="px-3 py-1.5 text-xs font-semibold rounded-lg {% if active_nav == 'admin' %}bg-violet-950/70 text-purple-200 border border-purple-700/60{% else %}theme-text-muted hover:text-purple-300 hover:bg-slate-800/40{% endif %} transition flex items-center gap-1.5">
+            <i data-lucide="settings-2" class="w-3.5 h-3.5 accent-violet"></i> Admin SOC
+          </a>
+          {% endif %}
+        </nav>
+        {% endif %}
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <!-- Light / Dark Theme Toggle Button (Requirement) -->
+        <button
+          type="button"
+          id="themeToggleBtn"
+          onclick="toggleTheme()"
+          class="p-2 rounded-xl theme-surface-subtle border theme-border theme-text-muted hover:theme-text transition cursor-pointer"
+          title="Toggle Light / Dark Theme"
+        >
+          <i data-lucide="sun" id="themeIconSun" class="w-4 h-4 hidden"></i>
+          <i data-lucide="moon" id="themeIconMoon" class="w-4 h-4"></i>
+        </button>
+
+        {% if current_user %}
+        <!-- User identity pill with role color badge (Admin=violet, Editor=teal, Viewer=blue-grey) -->
+        <div class="flex items-center space-x-2.5 theme-surface-subtle border theme-border px-3 py-1.5 rounded-xl">
+          <div class="text-right">
+            <div class="text-xs font-bold theme-text">{{ current_user.username }}</div>
+            <div class="text-[10px] font-mono capitalize
+              {% if current_user.role_name == 'admin' %}accent-violet
+              {% elif current_user.role_name == 'editor' %}accent-teal
+              {% else %}text-slate-400{% endif %}">
+              {{ current_user.role_name }}
+            </div>
+          </div>
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-extrabold uppercase
+            {% if current_user.role_name == 'admin' %}badge-role-admin
+            {% elif current_user.role_name == 'editor' %}badge-role-editor
+            {% else %}badge-role-viewer{% endif %}">
+            {{ current_user.role_name[0] }}
+          </span>
+        </div>
+
+        <!-- Change Password Button -->
+        <button
+          type="button"
+          onclick="openChangePasswordModal()"
+          class="p-2 rounded-xl theme-surface-subtle border theme-border theme-text-muted hover:text-teal-300 hover:border-teal-500/40 transition cursor-pointer"
+          title="Change Password"
+        >
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+        </button>
+
+        <a href="/logout" class="theme-text-muted hover:text-rose-400 p-2 rounded-xl hover:bg-slate-800/60 transition" title="Sign Out">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </a>
+        {% else %}
+        <a href="/permissions-matrix" class="text-xs theme-text-muted hover:theme-text transition hidden sm:inline-block">Permissions Matrix</a>
+        <a href="/login" class="text-xs font-semibold theme-text hover:theme-text px-3 py-2 rounded-xl hover:bg-slate-800/60 transition">Sign In</a>
+        <a href="/register" class="text-xs font-semibold text-white bg-teal-600 hover:bg-teal-500 px-3.5 py-2 rounded-xl shadow-sm transition">Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  {% if error_msg %}
+  <div class="bg-rose-950/70 border-b border-rose-800/70 text-rose-300 px-4 py-2.5 text-xs flex items-center justify-center space-x-2">
+    <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-400 flex-shrink-0"></i>
+    <span>{{ error_msg }}</span>
+  </div>
+  {% endif %}
+  {% if success_msg %}
+  <div class="bg-emerald-950/70 border-b border-emerald-800/70 text-emerald-300 px-4 py-2.5 text-xs flex items-center justify-center space-x-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
+    <span>{{ success_msg }}</span>
+  </div>
+  {% endif %}
+
+  <!-- Main Content Body -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Global Change Password Modal -->
+  {% if current_user %}
+  <div id="changePasswordModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-surface border theme-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-4 border-b theme-border">
+        <div class="flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 accent-teal"></i>
+          <h3 class="text-base font-bold theme-text">Change Password</h3>
+        </div>
+        <button onclick="closeChangePasswordModal()" class="theme-text-muted hover:theme-text">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form method="POST" action="/auth/change-password" class="mt-4 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div>
+          <label class="block text-xs font-medium theme-text mb-1">Current Password</label>
+          <input
+            type="password"
+            name="current_password"
+            required
+            placeholder="Enter current password"
+            class="w-full text-xs bg-slate-950 border theme-border rounded-xl px-3 py-2 theme-text focus:outline-none focus:border-teal-500"
+          >
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium theme-text mb-1">New Password</label>
+          <input
+            type="password"
+            name="new_password"
+            id="baseNewPassword"
+            required
+            placeholder="Min 8 chars, uppercase, digit, symbol"
+            class="w-full text-xs bg-slate-950 border theme-border rounded-xl px-3 py-2 theme-text focus:outline-none focus:border-teal-500"
+          >
+          <p class="text-[10px] theme-text-muted mt-1 font-mono">Must contain 8+ chars, uppercase, lowercase, digit, and symbol.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium theme-text mb-1">Confirm New Password</label>
+          <input
+            type="password"
+            name="confirm_password"
+            required
+            placeholder="Re-enter new password"
+            class="w-full text-xs bg-slate-950 border theme-border rounded-xl px-3 py-2 theme-text focus:outline-none focus:border-teal-500"
+          >
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="closeChangePasswordModal()"
+            class="px-4 py-2 text-xs font-medium theme-surface-subtle theme-text rounded-lg border theme-border cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-500 rounded-lg shadow-md transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="check" class="w-3.5 h-3.5"></i> Update Password
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Footer -->
+  <footer class="border-t theme-border theme-surface/60 py-6 text-center text-xs theme-text-muted">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center space-x-2">
+        <i data-lucide="shield" class="w-3.5 h-3.5 accent-teal"></i>
+        <span>VaultShare &copy; 2026. Secure-by-Design OOP Role Hierarchy & Fernet AES-256 Encryption at Rest.</span>
+      </div>
+      <div class="flex items-center space-x-4">
+        <span class="flex items-center gap-1.5 text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Vault Storage Encrypted
+        </span>
+        <a href="/permissions-matrix" class="hover:theme-text transition">Permissions Spec</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Theme Switcher implementation
+    function initTheme() {
+      const saved = localStorage.getItem('vaultshare-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', saved);
+      updateThemeIcon(saved);
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('vaultshare-theme', next);
+      updateThemeIcon(next);
+    }
+
+    function updateThemeIcon(theme) {
+      const sun = document.getElementById('themeIconSun');
+      const moon = document.getElementById('themeIconMoon');
+      if (!sun || !moon) return;
+      if (theme === 'light') {
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+    }
+
+    function openChangePasswordModal() {
+      const modal = document.getElementById('changePasswordModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeChangePasswordModal() {
+      const modal = document.getElementById('changePasswordModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    initTheme();
+    lucide.createIcons();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

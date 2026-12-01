@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}403 Forbidden: Access Denied | VaultShare{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto my-8">
+  <div class="bg-gradient-to-b from-rose-950/40 via-slate-900 to-slate-900 border border-rose-800/60 rounded-3xl p-8 sm:p-10 shadow-2xl relative overflow-hidden text-center">
+    <!-- Ambient Red Security Glow -->
+    <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 bg-rose-600/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Shield Icon -->
+    <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-rose-950/80 border-2 border-rose-700/80 text-rose-400 mb-6 shadow-xl shadow-rose-950/50">
+      <i data-lucide="shield-x" class="w-10 h-10 animate-pulse"></i>
+    </div>
+
+    <!-- Headers -->
+    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-rose-950 text-rose-400 border border-rose-800/80 mb-3">
+      HTTP 403 Forbidden • Security Boundary Triggered
+    </div>
+
+    <h1 class="text-3xl font-extrabold text-white tracking-tight">Access Denied by Role Hierarchy</h1>
+    <p class="text-sm text-slate-300 mt-2 max-w-lg mx-auto leading-relaxed">
+      Your current role identity does not possess the polymorphic capabilities required to perform this action on this resource.
+    </p>
+
+    <!-- Security Incident Breakdown -->
+    <div class="mt-8 bg-slate-950/80 border border-slate-800 rounded-xl p-5 text-left font-mono text-xs space-y-3">
+      <div class="text-[11px] font-sans font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800/80 pb-2 flex items-center justify-between">
+        <span>Security Boundary Telemetry</span>
+        <span class="text-rose-400">STATUS: REJECTED</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-300">
+        <div>
+          <span class="text-slate-500">Authenticated Identity:</span>
+          <div class="font-bold text-white mt-0.5">{{ current_user.username if current_user else 'Anonymous' }}</div>
+        </div>
+
+        <div>
+          <span class="text-slate-500">Current Role Subclass:</span>
+          <div class="font-bold mt-0.5
+            {% if current_user and current_user.role_name == 'admin' %}text-purple-400
+            {% elif current_user and current_user.role_name == 'editor' %}text-sky-400
+            {% else %}text-emerald-400{% endif %}">
+            {{ current_user.role_name|capitalize if current_user else 'None' }}
+          </div>
+        </div>
+
+        <div>
+          <span class="text-slate-500">Attempted Action:</span>
+          <div class="font-bold text-rose-300 mt-0.5 font-mono">
+            {{ attempted_action or 'UNAUTHORIZED_ACCESS' }}
+          </div>
+        </div>
+
+        <div>
+          <span class="text-slate-500">Required Interface:</span>
+          <div class="font-bold text-amber-300 mt-0.5">
+            {{ required_interface or 'IWritable / IAdministrable' }}
+          </div>
+        </div>
+
+        <div class="sm:col-span-2">
+          <span class="text-slate-500">Target Resource:</span>
+          <div class="text-slate-300 mt-0.5 truncate">
+            {{ target_resource or 'Vault Storage Protected Asset' }}
+          </div>
+        </div>
+
+        <div class="sm:col-span-2 pt-2 border-t border-slate-900 text-slate-400 font-sans text-xs flex items-center gap-2">
+          <i data-lucide="check-check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
+          <span>Immutable audit record registered in database table <code class="text-indigo-300">audit_logs</code>.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guidance Actions -->
+    <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+      <a
+        href="/dashboard"
+        class="w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-white font-medium px-5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition"
+      >
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        Return to Safe Dashboard
+      </a>
+
+      <a
+        href="/permissions-matrix"
+        class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/20"
+      >
+        <i data-lucide="grid" class="w-4 h-4"></i>
+        Inspect Role Permissions Matrix
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

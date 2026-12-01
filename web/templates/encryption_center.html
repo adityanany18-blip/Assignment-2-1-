@@ -1,0 +1,643 @@
+{% extends "base.html" %}
+
+{% block title %}Encryption Center | VaultShare{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header Banner -->
+  <div
+    class="theme-surface border theme-border rounded-2xl p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-hover-fx">
+    <div>
+      <div
+        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-subtle accent-teal border border-teal-500/30 mb-2">
+        <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+        Cryptographic Operations Center
+      </div>
+      <h1 class="text-2xl font-bold theme-text tracking-tight flex items-center gap-2">
+        Encryption & Decryption Pipeline
+      </h1>
+      <p class="text-sm theme-text-muted mt-1">
+        Inspect cipher status, verify SHA-256 checksums, and execute side-by-side zero-leakage in-memory decryption
+        comparisons.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="theme-surface-subtle border theme-border px-4 py-2 rounded-xl text-right">
+        <div class="text-[11px] theme-text-muted uppercase font-mono">Active Cipher</div>
+        <div class="text-sm font-bold accent-teal font-mono flex items-center justify-end gap-1.5 mt-0.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          AES-256 Fernet (CBC + HMAC)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Cryptographic Pipeline Visualizer -->
+  <div class="theme-surface border theme-border rounded-2xl p-6 shadow-xl">
+    <div class="flex items-center justify-between pb-4 border-b theme-border">
+      <div class="flex items-center gap-2">
+        <i data-lucide="layers" class="w-5 h-5 accent-teal"></i>
+        <h2 class="text-base font-bold theme-text">Zero-Knowledge Storage & Decryption Flow</h2>
+      </div>
+      <span class="text-xs theme-text-muted font-mono">End-to-End Cryptographic Assurance</span>
+    </div>
+
+    <!-- 4-Step Animated Pipeline -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+      <div class="theme-surface-subtle border theme-border rounded-xl p-4 relative overflow-hidden">
+        <div class="flex items-center gap-2 mb-2">
+          <span
+            class="w-6 h-6 rounded-full bg-teal-500/20 accent-teal border border-teal-500/40 text-xs font-bold flex items-center justify-center">1</span>
+          <span class="text-xs font-bold theme-text">Memory Ingestion</span>
+        </div>
+        <p class="text-[11px] theme-text-muted">Plaintext bytes streamed to RAM buffer. No unencrypted data written to
+          storage disks.</p>
+      </div>
+
+      <div class="theme-surface-subtle border theme-border rounded-xl p-4 relative overflow-hidden">
+        <div class="flex items-center gap-2 mb-2">
+          <span
+            class="w-6 h-6 rounded-full bg-teal-500/20 accent-teal border border-teal-500/40 text-xs font-bold flex items-center justify-center">2</span>
+          <span class="text-xs font-bold theme-text">SHA-256 Hashing</span>
+        </div>
+        <p class="text-[11px] theme-text-muted">Cryptographic pre-hash computed and stored in database for tamper
+          verification.</p>
+      </div>
+
+      <div class="theme-surface-subtle border theme-border rounded-xl p-4 relative overflow-hidden">
+        <div class="flex items-center gap-2 mb-2">
+          <span
+            class="w-6 h-6 rounded-full bg-violet-500/20 accent-violet border border-violet-500/40 text-xs font-bold flex items-center justify-center">3</span>
+          <span class="text-xs font-bold theme-text">AES-256 Fernet</span>
+        </div>
+        <p class="text-[11px] theme-text-muted">Authenticated encryption with AES in CBC mode and HMAC-SHA256 signature.
+        </p>
+      </div>
+
+      <div class="theme-surface-subtle border theme-border rounded-xl p-4 relative overflow-hidden">
+        <div class="flex items-center gap-2 mb-2">
+          <span
+            class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-bold flex items-center justify-center">4</span>
+          <span class="text-xs font-bold theme-text">UUID Vault Storage</span>
+        </div>
+        <p class="text-[11px] theme-text-muted">Encrypted blob stored on disk under random RFC-4122 UUID filename (<code
+            class="font-mono text-slate-300">.vault</code>).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Encrypted Files Table & Operations -->
+  <div class="theme-surface border theme-border rounded-2xl overflow-hidden shadow-xl">
+    <div class="p-4 sm:px-6 border-b theme-border flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4 accent-teal"></i>
+        <h2 class="text-base font-semibold theme-text">Vault Cryptographic Inventory</h2>
+        <span class="text-xs theme-text-muted">({{ files|length }} items)</span>
+      </div>
+      <span class="text-xs theme-text-muted font-mono">Algorithm: Fernet / AES-256-CBC</span>
+    </div>
+
+    {% if files %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead
+          class="theme-surface-subtle text-xs font-semibold theme-text-muted uppercase tracking-wider border-b theme-border">
+          <tr>
+            <th class="py-3.5 px-4 sm:px-6">Document</th>
+            <th class="py-3.5 px-4">Encryption Status</th>
+            <th class="py-3.5 px-4">Checksum (SHA-256)</th>
+            <th class="py-3.5 px-4">Last Crypto Action</th>
+            <th class="py-3.5 px-4 text-right">Crypto Operations</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y theme-border font-sans">
+          {% for f in files %}
+          <tr class="hover:bg-slate-800/20 transition">
+            <!-- File details with Star Mark -->
+            <td class="py-4 px-4 sm:px-6">
+              <div class="flex items-center gap-3">
+                <!-- Star Mark Toggle Button -->
+                <form method="POST" action="/files/{{ f.id }}/star" class="inline flex-shrink-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit"
+                    class="p-1 rounded-lg transition cursor-pointer {% if f.is_starred %}text-amber-400 hover:text-amber-300 bg-amber-400/10{% else %}text-slate-600 hover:text-amber-400 hover:bg-slate-800/60{% endif %}"
+                    title="{% if f.is_starred %}Starred Document (Click to unstar){% else %}Give Star Mark ⭐{% endif %}">
+                    <i data-lucide="star"
+                      class="w-4 h-4 {% if f.is_starred %}fill-amber-400 text-amber-400{% endif %}"></i>
+                  </button>
+                </form>
+
+                <div
+                  class="w-9 h-9 rounded-xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-center accent-teal flex-shrink-0">
+                  <i data-lucide="file-lock-2" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <div class="font-bold theme-text flex flex-wrap items-center gap-2">
+                    <span>{{ f.original_filename }}</span>
+                    <!-- Starred Priority Badge -->
+                    {% if f.is_starred %}
+                    <span
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60 shadow-sm"
+                      title="Priority Starred Document">
+                      <i data-lucide="star" class="w-2.5 h-2.5 fill-amber-400 text-amber-400"></i>
+                      Starred
+                    </span>
+                    {% endif %}
+                    <!-- Custom Key Badge -->
+                    {% if f.encryption_mode == 'CUSTOM_KEY' %}
+                    <span
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-950/80 text-cyan-300 border border-cyan-700/60"
+                      title="Protected with Custom Key{% if f.key_hint %} (Hint: {{ f.key_hint }}){% endif %}">
+                      <i data-lucide="key" class="w-2.5 h-2.5 text-cyan-400"></i>
+                      Custom Key
+                    </span>
+                    {% endif %}
+                    {% if f.is_public %}
+                    <span
+                      class="badge-public-active inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold"
+                      title="Anonymous public access link is active">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                      Public Link Active
+                    </span>
+                    {% endif %}
+                  </div>
+                  <div class="text-xs theme-text-muted font-mono mt-0.5">
+                    {{ (f.size_bytes / 1024)|round(1) }} KB • Owner: {{ f.owner.username }}
+                    {% if f.encryption_mode == 'CUSTOM_KEY' and f.key_hint %}
+                    • <span class="text-cyan-400/90 font-sans">Hint: {{ f.key_hint }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Encrypted Badge -->
+            <td class="py-4 px-4">
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-950/70 text-emerald-300 border border-emerald-700/60">
+                <i data-lucide="lock" class="w-3 h-3 text-emerald-400"></i>
+                AES-256 Encrypted
+              </span>
+            </td>
+
+            <!-- Checksum -->
+            <td class="py-4 px-4 font-mono text-xs">
+              <div
+                class="inline-flex items-center gap-1.5 bg-slate-950/80 border theme-border px-2.5 py-1 rounded-lg text-slate-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400" title="Checksum Verified"></span>
+                <span title="{{ f.checksum_sha256 }}">{{ f.checksum_sha256[:10] }}...{{ f.checksum_sha256[-4:] }}</span>
+                <button type="button"
+                  onclick="navigator.clipboard.writeText('{{ f.checksum_sha256 }}'); alert('Checksum copied!')"
+                  class="text-slate-500 hover:text-white" title="Copy full SHA-256">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                </button>
+              </div>
+            </td>
+
+            <!-- Last Crypto Operation -->
+            <td class="py-4 px-4 text-xs font-mono theme-text-muted">
+              {{ f.last_crypto_operation or 'AES-256 (Uploaded)' }}
+            </td>
+
+            <!-- Operations with Rich Color Effects -->
+            <td class="py-4 px-4 sm:px-6 text-right">
+              <div class="flex items-center justify-end gap-2 flex-wrap">
+                <!-- Side-by-Side Decrypt & View (Cyan/Teal Effect) -->
+                <button type="button" onclick="openSideBySideDecrypt('{{ f.id }}', '{{ f.original_filename }}')"
+                  class="btn-action-view px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  title="Decrypt in RAM and inspect side-by-side with raw ciphertext">
+                  <i data-lucide="split" class="w-3.5 h-3.5"></i>
+                  <span>Decrypt & View</span>
+                </button>
+
+                <!-- Download Decrypted (Emerald Green Effect) -->
+                <a href="/files/{{ f.id }}/download"
+                  class="btn-action-download px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                  title="Decrypt & Stream to Disk">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Download</span>
+                </a>
+
+                <!-- Public Link Copy if active (Violet/Purple Effect) -->
+                {% if f.is_public %}
+                <button type="button" onclick="copyPublicLinkUrl('/public/{{ f.id }}')"
+                  class="btn-action-public px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  title="Copy Active Public Shareable URL">
+                  <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                  <span>Public Link</span>
+                </button>
+                {% endif %}
+
+                <!-- Re-encrypt / Audit -->
+                <form method="POST" action="/files/{{ f.id }}/encrypt" class="inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-violet-subtle hover:bg-violet-600/30 accent-violet border border-purple-500/40 transition flex items-center gap-1 cursor-pointer"
+                    title="Re-encrypt with Key Rotation">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Re-Encrypt</span>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="py-16 text-center">
+      <i data-lucide="inbox" class="w-10 h-10 text-slate-500 mx-auto mb-2"></i>
+      <h3 class="text-sm font-bold theme-text">No Encrypted Files Found</h3>
+      <p class="text-xs theme-text-muted mt-1">Upload a document to inspect it in the Encryption Center.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Interactive Cryptographic Key Studio & Playground -->
+  <div class="theme-surface border theme-border rounded-2xl p-6 shadow-xl card-hover-fx">
+    <div class="flex items-center justify-between pb-4 border-b theme-border mb-5">
+      <div class="flex items-center gap-2.5">
+        <div
+          class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center accent-violet">
+          <i data-lucide="terminal" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h2 class="text-base font-bold theme-text">Live Cryptographic Studio & Key Playground</h2>
+          <p class="text-xs theme-text-muted">Test AES-256 Fernet payload encryption & decryption on the fly using
+            PBKDF2-derived keys or passphrases</p>
+        </div>
+      </div>
+      <span
+        class="text-xs font-mono accent-violet bg-violet-950/60 border border-violet-800/50 px-2.5 py-1 rounded-lg">PBKDF2
+        HMAC-SHA256 (100k rounds)</span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Input Controls -->
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold theme-text mb-1.5">Input Text / Ciphertext Payload</label>
+          <textarea id="playgroundInput" rows="5"
+            placeholder="Type plaintext to encrypt, or paste Fernet ciphertext token to decrypt..."
+            class="w-full bg-slate-950 border theme-border rounded-xl p-3 text-xs theme-text font-mono focus:outline-none focus:border-teal-500 leading-relaxed">Confidential VaultShare Data: Project Titan Launch Sequence Initiated.</textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold theme-text mb-1.5 flex items-center justify-between">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="key" class="w-3.5 h-3.5 accent-teal"></i> Secret Passphrase or 32-Byte Base64 Fernet Key
+            </span>
+            <button type="button" onclick="generateSamplePassphrase()"
+              class="text-[10px] accent-teal hover:underline cursor-pointer font-sans">
+              Generate Random Key
+            </button>
+          </label>
+          <input type="text" id="playgroundKey" value="VaultShareMasterSecretKey!2026"
+            placeholder="e.g. MyTopSecretPassphrase or base64 Fernet key"
+            class="w-full bg-slate-950 border theme-border rounded-xl px-3.5 py-2 text-xs theme-text font-mono focus:outline-none focus:border-teal-500">
+        </div>
+
+        <div class="flex items-center gap-3 pt-1">
+          <button type="button" onclick="runPlayground('encrypt')"
+            class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-teal-600 hover:bg-teal-500 shadow-md shadow-teal-600/20 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i> Encrypt Payload
+          </button>
+          <button type="button" onclick="runPlayground('decrypt')"
+            class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-violet-600 hover:bg-violet-500 shadow-md shadow-violet-600/20 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="unlock" class="w-3.5 h-3.5"></i> Decrypt Token
+          </button>
+        </div>
+      </div>
+
+      <!-- Output Telemetry -->
+      <div class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold theme-text">Cryptographic Output</label>
+            <span id="playgroundStatus" class="text-[11px] font-mono text-slate-400">Ready</span>
+          </div>
+          <div id="playgroundOutput"
+            class="w-full h-40 bg-slate-950 border theme-border rounded-xl p-3 text-xs font-mono text-emerald-300 overflow-y-auto side-scroll whitespace-pre-wrap break-all select-all leading-relaxed">
+            Click Encrypt or Decrypt to see live cryptographic transformations.</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs font-mono">
+          <div class="bg-slate-950 border theme-border p-2.5 rounded-xl">
+            <div class="text-[10px] theme-text-muted uppercase">SHA-256 Digest</div>
+            <div id="playgroundChecksum" class="text-amber-300 font-bold truncate mt-0.5">-</div>
+          </div>
+          <div class="bg-slate-950 border theme-border p-2.5 rounded-xl">
+            <div class="text-[10px] theme-text-muted uppercase">Derived Fernet Key Prefix</div>
+            <div id="playgroundKeyUsed" class="accent-teal font-bold truncate mt-0.5">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Interactive Side-by-Side Decryption Comparison Modal -->
+<div id="sideBySideModal"
+  class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+  <div
+    class="theme-surface border theme-border rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden card-hover-fx">
+    <!-- Modal Header -->
+    <div class="p-5 border-b theme-border flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center accent-teal">
+          <i data-lucide="split" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="modalFileTitle" class="text-base font-bold theme-text">Decrypted File Stream</h3>
+            <span id="modalVerifiedBadge"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/60">
+              <i data-lucide="check-check" class="w-3 h-3 text-emerald-400"></i> SHA-256 Verified
+            </span>
+          </div>
+          <p id="modalFileSub" class="text-xs theme-text-muted font-mono mt-0.5">Fetching cryptographic telemetry...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="closeSideBySideModal()"
+          class="p-2 rounded-xl theme-surface-subtle text-slate-400 hover:text-white border theme-border cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Key Prompt Bar (when file is protected with custom key or user provides key) -->
+    <div id="modalCustomKeyBar"
+      class="px-5 py-3 bg-cyan-950/40 border-b border-cyan-800/40 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2 text-xs">
+        <i data-lucide="key" class="w-4 h-4 text-cyan-400"></i>
+        <span class="font-semibold text-cyan-200">Custom Key Protected:</span>
+        <span id="modalKeyHintText" class="text-[11px] font-mono text-cyan-400"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="password" id="modalCustomKeyInput" placeholder="Enter decryption key..."
+          onkeydown="if(event.key==='Enter') submitModalCustomKey()"
+          class="bg-slate-950 border theme-border rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-cyan-500 font-mono w-48 sm:w-64">
+        <button type="button" onclick="submitModalCustomKey()"
+          class="px-3 py-1 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white flex items-center gap-1 cursor-pointer transition shadow-sm">
+          <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+          <span>Decrypt with Key</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Body: Side-by-Side 2 Columns -->
+    <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x theme-border flex-1 overflow-y-auto">
+      <!-- Left Column: Raw Encrypted Ciphertext -->
+      <div class="p-5 space-y-3 bg-slate-950/70">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-rose-400 flex items-center gap-1.5">
+            <i data-lucide="lock" class="w-4 h-4"></i> Raw Ciphertext at Rest (Disk)
+          </span>
+          <span id="modalDiskPath" class="text-[10px] font-mono text-slate-500 truncate max-w-[200px]"></span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900 border theme-border text-[11px] font-mono text-slate-400">
+          <div class="text-slate-500 mb-1">// Cryptographic Specification:</div>
+          <div>Cipher: <span class="accent-teal font-semibold">Fernet (AES-128/256-CBC)</span></div>
+          <div>Padding: <span class="text-slate-300">PKCS7</span> • Hash: <span
+              class="text-amber-400">HMAC-SHA256</span></div>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase font-mono text-slate-500 mb-1">Encrypted Ciphertext Stream</label>
+          <div id="modalCiphertext"
+            class="p-3.5 rounded-xl bg-slate-950 border border-rose-900/40 text-slate-400 font-mono text-[11px] h-72 overflow-y-auto side-scroll whitespace-pre-wrap break-all select-all leading-relaxed">
+            Loading ciphertext...
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: In-Memory Decrypted Plaintext -->
+      <div class="p-5 space-y-3 bg-slate-900/40">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+            <i data-lucide="unlock" class="w-4 h-4"></i> In-Memory Plaintext (RAM Buffer)
+          </span>
+          <button type="button" onclick="copyModalPlaintext()"
+            class="text-[10px] px-2 py-1 rounded theme-surface-subtle border theme-border theme-text-muted hover:theme-text flex items-center gap-1 cursor-pointer">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy Plaintext
+          </button>
+        </div>
+        <div
+          class="p-2.5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 text-[11px] font-mono text-emerald-300">
+          <div class="text-emerald-400 font-bold">// Zero Disk Leakage:</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Plaintext decrypted on-the-fly directly in RAM. No unencrypted
+            files stored on disk volume.</div>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase font-mono text-slate-500 mb-1">Decrypted Plaintext Stream</label>
+          <div id="modalPlaintext"
+            class="p-3.5 rounded-xl bg-slate-950 border border-emerald-900/40 text-emerald-100 font-mono text-[11px] h-72 overflow-y-auto side-scroll whitespace-pre-wrap select-all leading-relaxed">
+            Decrypting...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer Toolbar -->
+    <div class="p-4 sm:px-6 border-t theme-border bg-slate-950 flex flex-wrap items-center justify-between gap-3">
+      <div id="modalPublicLinkBox" class="hidden items-center gap-2 text-xs">
+        <span
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-purple-950 text-purple-300 border border-purple-700/60">
+          <i data-lucide="globe" class="w-3 h-3 text-purple-400"></i> Public Link
+        </span>
+        <input type="text" id="modalPublicUrlInput" readonly
+          class="bg-slate-900 border theme-border rounded px-2 py-1 text-xs font-mono text-purple-300 w-64" />
+        <button type="button" onclick="copyModalPublicUrl()"
+          class="px-2.5 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white font-medium text-xs transition cursor-pointer">
+          Copy
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <button type="button" onclick="closeSideBySideModal()"
+          class="px-4 py-2 text-xs font-medium theme-surface-subtle theme-text rounded-xl border theme-border cursor-pointer">Close</button>
+        <a id="modalDownloadBtn" href="#"
+          class="btn-action-download px-4 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Decrypted File
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let currentModalFileId = '';
+  let currentModalFilename = '';
+
+  function openSideBySideDecrypt(fileId, filename, key = '') {
+    currentModalFileId = fileId;
+    currentModalFilename = filename;
+    document.getElementById('modalFileTitle').innerText = filename;
+    document.getElementById('modalFileSub').innerText = 'UUID: ' + fileId + ' • Decrypting in RAM...';
+    document.getElementById('modalCiphertext').innerText = 'Streaming raw ciphertext from vault storage...';
+    document.getElementById('modalPlaintext').innerText = 'Computing SHA-256 integrity check and decrypting in RAM...';
+
+    let dlUrl = '/files/' + fileId + '/download';
+    if (key) {
+      dlUrl += '?key=' + encodeURIComponent(key);
+    }
+    document.getElementById('modalDownloadBtn').href = dlUrl;
+    document.getElementById('sideBySideModal').classList.remove('hidden');
+
+    let fetchUrl = '/files/' + fileId + '/preview';
+    if (key) {
+      fetchUrl += '?key=' + encodeURIComponent(key);
+    }
+
+    fetch(fetchUrl)
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Decryption failed or access denied.');
+        }
+        return data;
+      })
+      .then(data => {
+        document.getElementById('modalFileSub').innerText = data.filename + ' (' + data.size_formatted + ') • ' + data.mime_type + ' • Owner: ' + data.owner;
+        document.getElementById('modalDiskPath').innerText = data.stored_filename;
+        document.getElementById('modalCiphertext').innerText = data.ciphertext_sample || '[Ciphertext binary stream]';
+        document.getElementById('modalPlaintext').innerText = data.preview_text || '[Empty or binary payload]';
+
+        const keyBar = document.getElementById('modalCustomKeyBar');
+        if (data.encryption_mode === 'CUSTOM_KEY') {
+          keyBar.classList.remove('hidden');
+          const hint = data.key_hint ? `(Hint: ${data.key_hint})` : '(No hint provided)';
+          document.getElementById('modalKeyHintText').innerText = hint;
+        } else {
+          keyBar.classList.add('hidden');
+        }
+
+        // Check if public
+        const publicBox = document.getElementById('modalPublicLinkBox');
+        if (data.is_public && data.public_url) {
+          const fullUrl = window.location.origin + data.public_url;
+          document.getElementById('modalPublicUrlInput').value = fullUrl;
+          publicBox.classList.remove('hidden');
+          publicBox.classList.add('flex');
+        } else {
+          publicBox.classList.add('hidden');
+          publicBox.classList.remove('flex');
+        }
+
+        lucide.createIcons();
+      })
+      .catch(err => {
+        document.getElementById('modalPlaintext').innerText = 'Decryption Blocked: ' + err.message;
+        document.getElementById('modalCiphertext').innerText = 'Unable to stream ciphertext without valid key.';
+        const keyBar = document.getElementById('modalCustomKeyBar');
+        keyBar.classList.remove('hidden');
+        document.getElementById('modalKeyHintText').innerText = 'Enter key/passphrase above to unlock.';
+        lucide.createIcons();
+      });
+  }
+
+  function submitModalCustomKey() {
+    const key = document.getElementById('modalCustomKeyInput').value.trim();
+    if (!key) {
+      alert("Please enter a decryption key or passphrase.");
+      return;
+    }
+    openSideBySideDecrypt(currentModalFileId, currentModalFilename, key);
+  }
+
+  function closeSideBySideModal() {
+    document.getElementById('sideBySideModal').classList.add('hidden');
+  }
+
+  function copyModalPlaintext() {
+    const text = document.getElementById('modalPlaintext').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      alert("Decrypted plaintext copied to clipboard!");
+    });
+  }
+
+  function copyModalPublicUrl() {
+    const input = document.getElementById('modalPublicUrlInput');
+    navigator.clipboard.writeText(input.value).then(() => {
+      alert("Public Link copied to clipboard:\n" + input.value);
+    });
+  }
+
+  function copyPublicLinkUrl(relativeUrl) {
+    const fullUrl = window.location.origin + relativeUrl;
+    navigator.clipboard.writeText(fullUrl).then(() => {
+      alert("Public Link copied to clipboard:\n" + fullUrl);
+    });
+  }
+
+  // --- Cryptographic Studio Playground ---
+  function generateSamplePassphrase() {
+    const words = ['Titan', 'Cipher', 'Vanguard', 'Apex', 'Falcon', 'Sentinel', 'Onyx', 'Quantum'];
+    const r1 = words[Math.floor(Math.random() * words.length)];
+    const r2 = words[Math.floor(Math.random() * words.length)];
+    const num = Math.floor(1000 + Math.random() * 9000);
+    document.getElementById('playgroundKey').value = `${r1}_${r2}_${num}!`;
+  }
+
+  function runPlayground(mode) {
+    const text = document.getElementById('playgroundInput').value;
+    const key = document.getElementById('playgroundKey').value;
+    const statusLabel = document.getElementById('playgroundStatus');
+    const outBox = document.getElementById('playgroundOutput');
+
+    if (!text.trim()) {
+      alert("Please enter text or ciphertext in the input box.");
+      return;
+    }
+    if (!key.trim()) {
+      alert("Please enter a key or passphrase.");
+      return;
+    }
+
+    statusLabel.innerText = mode === 'encrypt' ? 'Encrypting via PBKDF2 + Fernet...' : 'Decrypting...';
+    statusLabel.className = 'text-[11px] font-mono text-cyan-400 animate-pulse';
+
+    const formData = new FormData();
+    formData.append('mode', mode);
+    formData.append('payload_text', text);
+    formData.append('secret_key', key);
+    formData.append('csrf_token', '{{ csrf_token }}');
+
+    fetch('/crypto/playground', {
+      method: 'POST',
+      body: formData,
+    })
+      .then(async res => {
+        const data = await res.json();
+        if (!res.ok || data.status === 'error') {
+          throw new Error(data.message || 'Operation failed');
+        }
+        return data;
+      })
+      .then(data => {
+        outBox.innerText = data.result;
+        outBox.className = 'w-full h-40 bg-slate-950 border border-emerald-500/50 rounded-xl p-3 text-xs font-mono text-emerald-300 overflow-y-auto side-scroll whitespace-pre-wrap break-all select-all leading-relaxed';
+        document.getElementById('playgroundChecksum').innerText = data.checksum.slice(0, 16) + '...';
+        document.getElementById('playgroundChecksum').title = data.checksum;
+        document.getElementById('playgroundKeyUsed').innerText = data.key_used;
+        statusLabel.innerText = mode === 'encrypt' ? '✓ Encrypted (Fernet Token)' : '✓ Decrypted (Plaintext)';
+        statusLabel.className = 'text-[11px] font-mono text-emerald-400';
+      })
+      .catch(err => {
+        outBox.innerText = 'Cryptographic Error: ' + err.message;
+        outBox.className = 'w-full h-40 bg-slate-950 border border-rose-500/50 rounded-xl p-3 text-xs font-mono text-rose-300 overflow-y-auto side-scroll whitespace-pre-wrap break-all select-all leading-relaxed';
+        statusLabel.innerText = '✗ Error';
+        statusLabel.className = 'text-[11px] font-mono text-rose-400';
+      });
+  }
+</script>
+{% endblock %}

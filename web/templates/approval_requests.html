@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Identity Approval Requests | VaultShare Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header Banner -->
+  <div class="theme-surface border theme-border rounded-2xl p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-hover-fx">
+    <div>
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-subtle accent-violet border border-purple-500/30 mb-2">
+        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+        Admin-Controlled Access Model
+      </div>
+      <h1 class="text-2xl font-bold theme-text tracking-tight flex items-center gap-2.5">
+        Registration Approval Queue
+        {% if pending_users %}
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40">
+          {{ pending_users|length }} Pending
+        </span>
+        {% endif %}
+      </h1>
+      <p class="text-sm theme-text-muted mt-1">
+        Review pending registration identities, select role tiers, and configure optional permission overrides.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a
+        href="/admin"
+        class="px-3.5 py-2 rounded-xl text-xs font-semibold theme-surface-subtle hover:bg-slate-800 theme-text border theme-border transition flex items-center gap-1.5"
+      >
+        <i data-lucide="shield" class="w-3.5 h-3.5 text-indigo-400"></i>
+        Admin SOC & Audit Trail
+      </a>
+    </div>
+  </div>
+
+  <!-- Pending Approvals List -->
+  <div class="theme-surface border theme-border rounded-2xl overflow-hidden shadow-xl">
+    <div class="p-4 sm:px-6 border-b theme-border flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="inbox" class="w-4 h-4 accent-teal"></i>
+        <h2 class="text-base font-semibold theme-text">Pending Identity Requests</h2>
+      </div>
+      <span class="text-xs theme-text-muted font-mono">Status: PENDING</span>
+    </div>
+
+    {% if pending_users %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="theme-surface-subtle text-xs font-semibold theme-text-muted uppercase tracking-wider border-b theme-border">
+          <tr>
+            <th class="py-3.5 px-4 sm:px-6">User Persona</th>
+            <th class="py-3.5 px-4">Requested Role</th>
+            <th class="py-3.5 px-4">Submission Date</th>
+            <th class="py-3.5 px-4 text-right">Approve / Reject Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y theme-border font-sans">
+          {% for u in pending_users %}
+          <tr class="hover:bg-slate-800/20 transition">
+            <td class="py-4 px-4 sm:px-6">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center font-bold text-amber-400">
+                  {{ u.username[0]|upper }}
+                </div>
+                <div>
+                  <div class="font-bold theme-text">{{ u.username }}</div>
+                  <div class="text-xs theme-text-muted font-mono">{{ u.email }}</div>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-4 px-4">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize
+                {% if u.role_name == 'admin' %}badge-role-admin
+                {% elif u.role_name == 'editor' %}badge-role-editor
+                {% else %}badge-role-viewer{% endif %}">
+                {{ u.role_name }}
+              </span>
+            </td>
+
+            <td class="py-4 px-4 text-xs theme-text-muted font-mono">
+              {{ u.created_at.strftime('%Y-%m-%d %H:%M') }}
+            </td>
+
+            <td class="py-4 px-4 sm:px-6 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <!-- Quick Approve (Viewer) -->
+                <form method="POST" action="/admin/approvals/{{ u.id }}/approve" class="inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="role_name" value="viewer">
+                  <button
+                    type="submit"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 theme-text border theme-border transition flex items-center gap-1 cursor-pointer"
+                    title="Approve as Viewer"
+                  >
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>Viewer</span>
+                  </button>
+                </form>
+
+                <!-- Quick Approve (Editor) -->
+                <form method="POST" action="/admin/approvals/{{ u.id }}/approve" class="inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="role_name" value="editor">
+                  <button
+                    type="submit"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-subtle hover:bg-teal-600/30 text-teal-300 border border-teal-500/40 transition flex items-center gap-1 cursor-pointer"
+                    title="Approve as Editor"
+                  >
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 accent-teal"></i>
+                    <span>Editor</span>
+                  </button>
+                </form>
+
+                <!-- Custom Approval Modal Button -->
+                <button
+                  type="button"
+                  onclick="openCustomApprove('{{ u.id }}', '{{ u.username }}')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-violet-subtle hover:bg-violet-600/30 accent-violet border border-purple-500/40 transition flex items-center gap-1 cursor-pointer"
+                  title="Approve with Custom Overrides"
+                >
+                  <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                  <span>Custom...</span>
+                </button>
+
+                <!-- Reject Button -->
+                <button
+                  type="button"
+                  onclick="openRejectModal('{{ u.id }}', '{{ u.username }}')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 transition flex items-center gap-1 cursor-pointer"
+                  title="Reject Registration"
+                >
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  <span>Reject</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="py-16 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-950/40 border border-emerald-600/40 text-emerald-400 inline-flex items-center justify-center mb-3">
+        <i data-lucide="check-check" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-sm font-bold theme-text">Approval Queue is Clear</h3>
+      <p class="text-xs theme-text-muted mt-1 max-w-sm mx-auto">
+        No registrations are awaiting administrative review. New account signups will automatically appear here.
+      </p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Custom Approval Modal -->
+<div id="customModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="theme-surface border theme-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
+    <div class="flex items-center justify-between pb-3 border-b theme-border">
+      <div class="flex items-center gap-2">
+        <i data-lucide="sliders" class="w-5 h-5 accent-violet"></i>
+        <h3 class="text-base font-bold theme-text">Approve with Permission Overrides</h3>
+      </div>
+      <button onclick="closeCustomModal()" class="theme-text-muted hover:theme-text">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <form method="POST" id="customApproveForm" class="mt-4 space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div>
+        <label class="block text-xs font-semibold theme-text mb-1">Target User</label>
+        <div id="customUsername" class="text-xs font-mono theme-text bg-slate-950 p-2 rounded-lg border theme-border"></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold theme-text mb-1">Assigned Base Role</label>
+        <select
+          name="role_name"
+          class="w-full theme-surface-subtle border theme-border rounded-lg px-3 py-2 text-xs theme-text"
+        >
+          <option value="viewer">Viewer (Read-only)</option>
+          <option value="editor" selected>Editor (Read + Write + Share own)</option>
+          <option value="admin">Admin (Full System Privilege)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold theme-text mb-1.5">Layered Permission Overrides (PermissionOverride)</label>
+        <div class="space-y-2 border theme-border rounded-xl p-3 theme-surface-subtle text-xs">
+          <label class="flex items-center gap-2">
+            <input type="checkbox" name="granted_permissions" value="upload" class="rounded text-teal-500 focus:ring-0">
+            <span class="theme-text">Grant Explicit Upload Capability</span>
+          </label>
+          <label class="flex items-center gap-2">
+            <input type="checkbox" name="granted_permissions" value="share" class="rounded text-teal-500 focus:ring-0">
+            <span class="theme-text">Grant Explicit Share Capability</span>
+          </label>
+          <label class="flex items-center gap-2">
+            <input type="checkbox" name="granted_permissions" value="encrypt" class="rounded text-teal-500 focus:ring-0">
+            <span class="theme-text">Grant Explicit Encryption Center Access</span>
+          </label>
+          <label class="flex items-center gap-2">
+            <input type="checkbox" name="revoked_permissions" value="delete" class="rounded text-rose-500 focus:ring-0">
+            <span class="text-rose-400 font-medium">Revoke Delete Rights (Lock file purging)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeCustomModal()" class="px-4 py-2 text-xs font-medium theme-surface-subtle theme-text rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-md transition flex items-center gap-1.5">
+          <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+          Approve with Overrides
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="rejectModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="theme-surface border theme-border rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+    <div class="text-center">
+      <div class="w-12 h-12 rounded-xl bg-rose-950/60 border border-rose-800/60 text-rose-400 inline-flex items-center justify-center mb-3">
+        <i data-lucide="user-x" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-bold theme-text">Reject Registration</h3>
+      <p class="text-xs theme-text-muted mt-1">Specify an optional reason displayed to the user on login attempt.</p>
+      <div id="rejectUsername" class="text-xs font-mono text-slate-300 bg-slate-950 p-2 rounded-lg border theme-border mt-3 truncate"></div>
+    </div>
+
+    <form method="POST" id="rejectForm" class="mt-4 space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div>
+        <textarea
+          name="reason"
+          rows="2"
+          placeholder="e.g. Identity verification failed or unauthorized email domain."
+          class="w-full theme-surface-subtle border theme-border rounded-lg p-2.5 text-xs theme-text placeholder-slate-500 focus:outline-none"
+        ></textarea>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeRejectModal()" class="w-1/2 py-2 text-xs font-medium theme-surface-subtle theme-text rounded-lg">Cancel</button>
+        <button type="submit" class="w-1/2 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-lg shadow-md transition">
+          Confirm Reject
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openCustomApprove(userId, username) {
+    document.getElementById('customUsername').innerText = username;
+    document.getElementById('customApproveForm').action = '/admin/approvals/' + userId + '/approve-custom';
+    document.getElementById('customModal').classList.remove('hidden');
+  }
+  function closeCustomModal() {
+    document.getElementById('customModal').classList.add('hidden');
+  }
+
+  function openRejectModal(userId, username) {
+    document.getElementById('rejectUsername').innerText = username;
+    document.getElementById('rejectForm').action = '/admin/approvals/' + userId + '/reject';
+    document.getElementById('rejectModal').classList.remove('hidden');
+  }
+  function closeRejectModal() {
+    document.getElementById('rejectModal').classList.add('hidden');
+  }
+</script>
+{% endblock %}
